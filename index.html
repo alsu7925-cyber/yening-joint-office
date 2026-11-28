@@ -201,7 +201,7 @@ async function load() {
     const s = Array.isArray(a.jo_agent_state) ? a.jo_agent_state[0] : a.jo_agent_state;
     const st = s?.status || 'idle';
     return `<div class="agent">
-      <div class="ini">${a.name.slice(0,1)}</div>
+      <div class="ini">${a.name.length > 2 ? a.name.slice(-1) : a.name.slice(0,1)}</div>
       <div><div class="who">${a.name} <span class="muted">${a.handle || ''}</span></div>
       <div class="area">${a.area || ''}</div></div>
       <div class="state"><span class="dot ${dotOf[st] || 'off'}"></span>${label[st] || st}</div>
