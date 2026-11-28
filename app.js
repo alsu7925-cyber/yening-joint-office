@@ -59,10 +59,11 @@ const PINS = {
     lounge:  { right: 4, top: 51 },
   },
   clay: {
-    command: { left: 37, top: 12 },
-    work:    { left: 63, top: 28 },
-    meeting: { left: 7,  top: 37 },
-    lounge:  { right: 13, top: 61 },
+    /* assets/office-clay.jpg(정사각) 위 실제 방 안쪽에 라벨이 오도록 이미지 픽셀 기준으로 맞춤 */
+    command: { left: 37, top: 12 },   // 뒤쪽 큰 책상·모니터 자리
+    work:    { left: 72, top: 34 },   // 오른쪽 책상 구역
+    meeting: { left: 17, top: 45 },   // 유리벽 대회의실 타원 테이블
+    lounge:  { left: 62, top: 65 },   // 소파·라운드 테이블
   },
 };
 
