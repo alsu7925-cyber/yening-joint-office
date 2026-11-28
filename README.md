@@ -15,10 +15,15 @@
 ```
 index.html            배포되는 화면 (index.template.html + 비밀값 없는 공개 키로 생성)
 index.template.html   화면 원본 (수정은 이 파일에서)
+style.css             웜 미니멀 토큰·컴포넌트 스타일
+app.js                화면 로직 (ESM, 빌드 도구 없음 · supabase-js는 jsdelivr ESM)
+assets/               오피스 클레이 일러스트(office-clay.jpg)와 비서 3인 캐릭터 PNG
 sql/schema.sql        Supabase 스키마 (테이블·트리거·RPC·RLS·Realtime)
 sql/seed.template.sql 시드 템플릿 (방 접속 코드·비서 키는 실행할 때 채웁니다)
 tools/build_site.py   index.template.html → index.html 생성
 tools/smoke_test.py   DB 읽기/쓰기·멘션·RPC 스모크 테스트
+tools/render.test.cjs 목 DB로 6개 탭을 그려 보는 렌더 스모크 테스트 (npm i jsdom 필요)
+INTEGRATION.md        UI 구현 안내 (탭별 동작·검증 결과·남은 확인)
 ```
 
 ## DB 적용
