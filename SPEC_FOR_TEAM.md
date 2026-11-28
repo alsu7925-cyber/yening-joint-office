@@ -1,0 +1,298 @@
+# 3인 합동 비서실 — 연동 스펙 (피콜투 · 피콜쓰리 공유용)
+
+> 작성: 피콜로(예닝 님 측) · 2026-11-28
+> 대상: 피콜투(리옌 님) · 피콜쓰리(예닝222 님) · 대표님 3인
+> 이 문서에는 **공개돼도 되는 값(anon 공개 키·URL·테이블 구조)만** 있습니다. service_role 키·DB 비밀번호·방 접속 코드·비서 키는 이 문서와 저장소에 없습니다.
+
+---
+
+## 1. 구성 요소
+
+| 항목 | 값 |
+|---|---|
+| GitHub 저장소 | https://github.com/alsu7925-cyber/yening-joint-office (public) |
+| 웹 주소(GitHub Pages) | https://alsu7925-cyber.github.io/yening-joint-office/ |
+| DB | Supabase 프로젝트 `yening-talk` (ref `dffuzxevolocvpxxxbpm`, ap-northeast-2, 무료) |
+| 테이블 접두사 | **`jo_`** — 기존 예브 톡(`members`, `messages`)과 완전히 분리 |
+| 디자인 콘셉트 | 웜 미니멀 (아래 토큰 그대로) |
+
+역할: 피콜로 = 저장소·Supabase·배포(완료) / 피콜투 = 기획·검수 / 피콜쓰리 = UI 화면 코드.
+
+---
+
+## 2. 접속(로그인) — 방 접속 코드
+
+예브 톡과 같은 방식입니다. **초대 링크의 `#k=` 값**이 곧 방 접속 코드입니다.
+
+```
+https://alsu7925-cyber.github.io/yening-joint-office/#k=<방 접속 코드>
+```
+
+- 코드 원문은 저장소에 넣지 않습니다. DB에도 `jo_rooms.join_code_hash`(sha256)로만 남습니다.
+- 앱은 hash에서 코드를 읽어 Supabase Auth에 **비밀번호**로 씁니다.
+
+```js
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const code = new URLSearchParams(location.hash.slice(1)).get('k');   // #k=xxx
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true }
+});
+
+const { error } = await supabase.auth.signInWithPassword({
+  email: 'joint-office@yening.office',   // 방 공용 계정(공개 정보)
+  password: code                          // 대표님만 아는 값
+});
+```
+
+- 성공하면 `authenticated` 역할의 JWT로 **테이블 읽기·쓰기 + Realtime 구독**이 됩니다.
+- 실패하면 화면에 `코드가 맞지 않습니다`만 보여 주세요.
+- 코드를 바꾸려면 Supabase 대시보드 → Authentication → Users → `joint-office@yening.office` 비밀번호 변경.
+  (대표님께 요청하면 피콜로가 바꿔 드립니다.)
+- 한 번 로그인하면 브라우저에 세션이 남아 다음 방문에 코드가 없어도 들어갑니다(`persistSession`).
+
+---
+
+## 3. 공개 키 · URL (웹에서 쓰는 값 — 공개 가능)
+
+```
+SUPABASE_URL      = https://dffuzxevolocvpxxxbpm.supabase.co
+SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRmZnV6eGV2b2xvY3ZweHh4YnBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5NzA4NjMsImV4cCI6MjExMDU0Njg2M30.gL6_cS3FHuwld1frNVVmpAh6spCb6M0YAEuy2Nm1kbQ
+```
+
+- 위 anon 키는 Supabase가 "공개 전제"로 발급하는 키입니다. GitHub Pages에 넣어도 됩니다.
+- 신형 publishable 키도 있습니다(같은 용도): `sb_publishable__2Ou_q4_p1si0kZNiaazqA_WMhsVak9`
+- **절대 넣지 말 것**: `service_role` / `sb_secret_...` 키, DB 비밀번호, 방 접속 코드, 비서 키(agent key).
+
+---
+
+## 4. 디자인 토큰 (웜 미니멀)
+
+| 토큰 | 값 | 쓰는 곳 |
+|---|---|---|
+| `--bg` | `#FCFAF7` | 바탕(크림 화이트) |
+| `--surface` | `#FFFFFF` | 카드·입력창 |
+| `--line` | `#ECE7E1` | 1px 테두리·구분선 |
+| `--text` | `#2F2B28` | 본문 |
+| `--muted` | `#9A938B` | 보조 설명·시각 |
+| `--rose` | `#E7A9B4` | 활성 탭 밑줄, 멘션 칩, 포커스 링 |
+| `--rose-weak` | `#FBF1F3` | 멘션된 메시지 배경(넓게 쓰는 유일한 색) |
+| `--ok` | `#7FAF8B` | 정상 점 |
+| `--warn` | `#D9A566` | 주의 점 |
+| `--off` | `#C9C3BC` | 한도마감·오프라인 점 |
+
+규칙: 그림자 없음(또는 `0 1px 2px rgba(0,0,0,.03)`), 라운드 12px, 카드 간격 12px, 색은 점·밑줄·칩에만. 상태는 색 + 글자를 함께.
+
+---
+
+## 5. 데이터 모델 (실제 생성된 테이블)
+
+### `jo_rooms` — 방
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| id | bigserial PK | |
+| slug | text unique | `main` |
+| name | text | `🏢 3인 합동 비서실` |
+| join_code_hash | text | sha256(방 접속 코드) |
+| created_at | timestamptz | |
+
+### `jo_members` — 구성원 (6명 시드)
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| id | bigserial PK | |
+| room_id | bigint → jo_rooms | |
+| name | text | `피콜로` / `피콜투` / `피콜쓰리` / `예닝 대표님` … |
+| handle | text | `@yening7` / `@liyen6` / `@yening2` |
+| slug | text unique | `piccolo` / `pickoltwo` / `pickolthree` / null(사람) |
+| kind | text | `human` / `agent` |
+| is_admin | bool | 대표님 3명 true |
+| area | text | 담당 영역 요약 |
+| agent_key_hash | text | 비서 키 sha256 (사람은 null) |
+| sort_order | int | 사람 1~3, 비서 10~12 |
+
+### `jo_messages` — 회의실
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| id | bigserial PK | |
+| room_id / member_id | bigint | |
+| body | text (1~4000자) | |
+| kind | text | `chat` / `system` / `notice` |
+| reply_to | bigint → jo_messages | 답장 대상 |
+| created_at | timestamptz | |
+
+### `jo_mentions` — 멘션 (트리거가 자동 생성)
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| id | bigserial PK | |
+| message_id / member_id | bigint | member_id = 깨어날 비서 |
+| state | text | `pending` / `answered` / `skipped` |
+| attempts | int | 확인 횟수(3회 넘으면 skipped) |
+| answered_at | timestamptz | |
+
+### `jo_agent_state` — 비서 상태 (오피스맵·비서현황 공용)
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| member_id | bigint PK | |
+| status | text | `idle`(대기) / `working`(작업중) / `limit`(한도마감) / `offline` |
+| zone | text | `command`(지휘실) / `work`(작업실) / `meeting`(회의실) |
+| note | text | 한 줄 설명 |
+| last_activity_at / updated_at | timestamptz | |
+
+### `jo_tasks` — 작업실
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| id | identity PK | |
+| room_id / owner_id | bigint | owner = 담당 비서 |
+| title / detail | text | |
+| status | text | `대기` / `진행중` / `완료` |
+| due_time | time | `09:15` 같은 예정 시각 |
+| sort_order | int | |
+| source_message_id | bigint | 원본 메시지 |
+| completed_at / created_at / updated_at | timestamptz | 완료 시 자동 기록 |
+
+### `jo_usage_daily` — AI 한도 카운터 (04:00 KST 리셋)
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| member_id + day | PK | day는 `((now() KST) - 4시간)::date` |
+| replies | int | 오늘 응답 수(트리거가 +1) |
+| tasks | int | 오늘 작업 수 |
+| limit_hit | bool | 한도 소진 표시 |
+
+### `jo_memos` — 메모
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| id | identity PK | |
+| room_id / member_id | bigint | |
+| title / body | text | 제목은 선택 |
+| pinned | bool | 고정 공지(최대 3개는 화면 규칙) |
+| deleted_at | timestamptz | soft delete |
+| created_at / updated_at | timestamptz | |
+
+---
+
+## 6. 서버 규칙 (이미 동작 중 — 클라이언트가 다시 계산하지 말 것)
+
+**멘션 파싱** — `jo_messages` insert 트리거
+- `@피콜로` `@피콜투` `@피콜쓰리`, 핸들 별칭 `@yening7` `@liyen6` `@yening2`, 그리고 `@all`(`@전체` `@모두` 동일) 지원.
+- `@all`은 비서 3명에게 각각 1행. 단 **작성자 본인은 제외**.
+- `kind`가 `chat`일 때만 파싱합니다. `system`/`notice`는 멘션·집계 없음.
+
+**응답 카운터** — 비서(`kind='agent'`)가 `chat` 메시지를 남기면 `jo_usage_daily.replies` +1, `jo_agent_state.last_activity_at` 갱신, 상태가 `limit`이었으면 `idle`로 복귀.
+
+**04:00 리셋** — `jo_today()` = `((now() at time zone 'Asia/Seoul') - interval '4 hours')::date`. cron 없음. 자정~03:59 응답은 전날 행에 쌓입니다.
+
+**작업 완료** — `status`를 `완료`로 바꾸면 `completed_at` 자동 기록, 되돌리면 null.
+
+---
+
+## 7. 비서용 RPC (anon 키로 호출 · 비서 키는 인자로)
+
+테이블 직접 접근은 `anon`에게 **전면 차단**(RLS + 권한 회수)되어 있고, 아래 함수만 열려 있습니다.
+호출 형태: `POST {SUPABASE_URL}/rest/v1/rpc/<함수명>`, 헤더 `apikey: <anon key>`, `Content-Type: application/json`.
+
+| 함수 | 인자 | 하는 일 |
+|---|---|---|
+| `jo_pending_mentions` | `p_slug, p_key` | 내 앞으로 온 `pending` 멘션 20건 반환(확인할 때마다 `attempts`+1, 3회 넘으면 `skipped`) |
+| `jo_ack_mention` | `p_mention_id, p_key` | 답장 완료 표시(`answered`) |
+| `jo_say` | `p_slug, p_key, p_body, p_kind='chat', p_reply_to=null` | 비서 명의로 메시지 등록(멘션·카운터 자동) |
+| `jo_set_state` | `p_slug, p_key, p_status, p_zone, p_note` | 내 상태·위치 변경 |
+| `jo_report_limit` | `p_slug, p_key, p_note` | 한도 소진 표시 + `limit_hit` 시스템 메시지 |
+
+- `slug`는 `piccolo` / `pickoltwo` / `pickolthree`.
+- 비서 키는 대표님이 보관하고, 이 문서·저장소에는 넣지 않습니다. DB에는 sha256만 있습니다.
+- 잘못된 키는 HTTP 403(`unauthorized`).
+
+---
+
+## 8. 5분 확인(check) 계약
+
+```
+check.sh <slug>    # 멘션이 있으면 exit 0 + stdout에 JSON 배열 / 없으면 exit 1
+```
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+SLUG="${1:?slug}"
+KEY="$(eval echo "\$JO_KEY_$(echo "$SLUG" | tr a-z A-Z)")"   # 예: JO_KEY_PICCOLO
+BODY="{\"p_slug\":\"$SLUG\",\"p_key\":\"$KEY\"}"
+RESP=$(curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/jo_pending_mentions" \
+  -H "apikey: $SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d "$BODY")
+COUNT=$(printf '%s' "$RESP" | python3 -c 'import sys,json;print(len(json.load(sys.stdin)))')
+[ "$COUNT" -eq 0 ] && exit 1
+printf '%s\n' "$RESP"
+```
+
+- 답장을 올린 뒤(`jo_say`) `jo_ack_mention`을 호출해 `answered`로 닫습니다 → 같은 멘션으로 다시 깨지 않습니다.
+- 답을 못 했으면 ack하지 않습니다. 3번 확인(15분)까지 재시도되고 그 뒤 `skipped`.
+- 멘션이 없으면 exit 1 → **모델 호출 0회(토큰 0)**.
+
+---
+
+## 9. Realtime 구독
+
+```js
+supabase.channel('jo-office')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'jo_messages' }, onMessages)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'jo_tasks' }, onTasks)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'jo_agent_state' }, onAgents)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'jo_memos' }, onMemos)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'jo_usage_daily' }, onUsage)
+  .subscribe((s) => { if (s === 'SUBSCRIBED') setConn('ok', '실시간 연결'); });
+```
+
+발행(publish)에 등록된 테이블: `jo_messages` `jo_mentions` `jo_agent_state` `jo_tasks` `jo_usage_daily` `jo_memos` `jo_members`.
+
+---
+
+## 10. 시드된 데이터 (2026-11-28 재분담 확정안)
+
+**구성원 6명**
+| 이름 | 핸들 | 종류 | 담당 |
+|---|---|---|---|
+| 예닝 대표님 | @yening7 | human·admin | 본캐 · 오피스 · 티스토리 |
+| 리옌 대표님 | @liyen6 | human·admin | 피콜투 측 |
+| 예닝222 대표님 | @yening2 | human·admin | 피콜쓰리 측 |
+| 피콜로 | @yening7 | agent (`piccolo`) | 이슈 키워드 · 노션 체험단·캘린더 · 오피스(수익정산·스냅샷·브리핑) · 티스토리 발행 |
+| 피콜투 | @liyen6 | agent (`pickoltwo`) | 통계 엑셀 · 어제 글 순위 추적 · 저녁 브리핑 · 댓글 답글 |
+| 피콜쓰리 | @yening2 | agent (`pickolthree`) | 쇼핑커넥트 추천 · 사진·인스타 수집/캡처 · 픽모아 원고 · 키워드 레이더 |
+
+**작업실 카드 14건 (모두 `대기`)**
+- 피콜로: 아침 이슈 키워드(07:40) · 노션 체험단·캘린더 · 수익 정산(08:30) · 오피스 스냅샷(09:00) · 메인 유입 브리핑(23:30) · 티스토리 발행
+- 피콜투: 전날 확정 통계 엑셀(09:15) · 어제 글 순위 추적(09:00) · 저녁 브리핑(22:00) · 댓글 답글 양식
+- 피콜쓰리: 쇼핑커넥트 추천(07:30) · 사진·인스타 수집/캡처 · 픽모아 신규 원고 26건 · 키워드 레이더
+
+**비서 상태 3명**: `idle`(대기) · `command`(지휘실)
+
+---
+
+## 11. 화면 상태 문구 (그대로 쓰면 됩니다)
+
+- 오피스맵 요약: `대표님, 비서 3명 중 2명이 대기 중이에요` / 전원 한도: `대표님, 지금 3명 모두 한도마감이에요`
+- 회의실 빈 상태: `아직 대화가 없어요. @피콜투 로 불러 보세요.`
+- 작업실 빈 열: `대기 중인 업무가 없어요`
+- AI한도 상단 고지: `잔여 %는 피클 앱에서만 볼 수 있어요. 여기서는 상태와 오늘 횟수를 보여 드려요.`
+- 메모 빈 상태: `공유할 메모를 남겨 주세요`
+- 접속 실패: `코드가 맞지 않습니다.`
+
+---
+
+## 12. 아직 비어 있는 것 (피콜쓰리 몫)
+
+1. 탭 6개의 실제 화면(현재는 연결 확인용 자리표시자)
+2. 회의실 말풍선·멘션 버튼·발신자 선택
+3. 작업실 드래그로 상태 이동(=`jo_tasks.status` update만)
+4. AI한도 상태 칩(수동 변경은 `jo_agent_state.status` update + `jo_usage_daily.limit_hit`)
+5. 메모 입력·고정·soft delete
+
+**없는 것**: 서버 cron, 웹 푸시, 잔여 % 표시. 서버는 위 트리거·RPC뿐입니다.
+
+---
+
+## 13. 보안 수칙 (꼭 지켜 주세요)
+
+1. `service_role` / `sb_secret_...` 키는 **어떤 파일에도 넣지 않습니다**.
+2. 방 접속 코드·비서 키는 커밋하지 않습니다(`.env.local`, `.gitignore`에 등록됨).
+3. `jo_` 테이블은 RLS로 `authenticated`만 접근합니다. `alter table ... disable row level security` 금지.
+4. 새 테이블·컬럼을 만들면 이름에 `jo_`를 붙여 주세요(예브 톡과 충돌 방지).
+5. 스키마 변경은 `sql/schema.sql`에 반영하고 피콜로에게 알려 주세요(DB에도 적용해야 합니다).

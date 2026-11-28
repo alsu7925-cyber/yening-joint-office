@@ -1,0 +1,10 @@
+# 비밀값 — 절대 커밋 금지
+.env.local
+.env
+sql/.seed.local.sql
+keys.tmp.json
+
+# 잡동사니
+node_modules/
+.DS_Store
+*.log

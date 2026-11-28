@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🏢 3인 비서실</title>
+<meta name="description" content="예닝·리옌·예닝222 대표님과 피콜로·피콜투·피콜쓰리 3인의 합동 비서실">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+  :root{
+    --bg:#FCFAF7; --surface:#FFFFFF; --line:#ECE7E1;
+    --text:#2F2B28; --muted:#9A938B;
+    --rose:#E7A9B4; --rose-weak:#FBF1F3;
+    --ok:#7FAF8B; --warn:#D9A566; --off:#C9C3BC;
+    --r:12px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+  @media (min-width:900px){ .app{max-width:720px} }
+
+  header{height:56px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 16px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:10}
+  .brand{font-size:15px;font-weight:600;letter-spacing:-.2px}
+  .brand small{display:block;font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0}
+  .conn{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--off);flex:none}
+  .dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.off{background:var(--off)}
+
+  nav.tabs{display:flex;gap:18px;overflow-x:auto;padding:0 16px;border-bottom:1px solid var(--line);
+    background:var(--surface);scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  .tab{appearance:none;background:none;border:0;padding:11px 0 10px;font-size:13px;color:var(--muted);
+    border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .tab.active{color:var(--text);font-weight:600;border-bottom-color:var(--rose)}
+  @media (max-width:359px){ nav.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:0} }
+
+  main{flex:1;padding:12px}
+  .panel{display:none} .panel.active{display:block}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:13px;font-weight:600}
+  .card p{margin:0;font-size:12px;color:var(--muted)}
+  .muted{color:var(--muted)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .sep{height:1px;background:var(--line);margin:12px 0}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .stat{border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center;background:var(--surface)}
+  .stat b{display:block;font-size:16px;font-weight:600;letter-spacing:-.3px}
+  .stat span{font-size:11px;color:var(--muted)}
+
+  .agent{display:flex;align-items:center;gap:10px;padding:10px 0}
+  .agent + .agent{border-top:1px solid var(--line)}
+  .ini{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:600;color:#7A5A60;background:var(--rose-weak);border:1px solid var(--line)}
+  .agent .who{font-size:13px;font-weight:500}
+  .agent .area{font-size:11px;color:var(--muted)}
+  .state{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}
+
+  form.code{display:flex;gap:8px;margin-top:10px}
+  input[type=text]{flex:1;min-width:0;padding:10px 12px;font-size:13px;font-family:inherit;color:var(--text);
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;outline:none}
+  input[type=text]:focus{border-color:var(--rose);box-shadow:0 0 0 3px var(--rose-weak)}
+  button.go{padding:10px 14px;font-size:13px;font-family:inherit;font-weight:600;color:#6E4A50;
+    background:var(--rose-weak);border:1px solid var(--rose);border-radius:10px;cursor:pointer}
+  .note{font-size:11px;color:var(--muted);margin-top:8px}
+  .err{color:#B4685E}
+  .placeholder{text-align:center;padding:28px 12px;color:var(--muted);font-size:12px}
+  footer{padding:16px;text-align:center;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">🏢 3인 비서실<small>대표님 3인 · 비서 3인</small></div>
+    <div class="conn"><span id="connDot" class="dot"></span><span id="connText">연결 확인 중</span></div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-panel="map">오피스맵</button>
+    <button class="tab" data-panel="meeting">회의실</button>
+    <button class="tab" data-panel="work">작업실</button>
+    <button class="tab" data-panel="agents">비서현황</button>
+    <button class="tab" data-panel="quota">AI한도</button>
+    <button class="tab" data-panel="memo">메모</button>
+  </nav>
+
+  <main>
+    <section class="panel active" id="panel-map">
+      <div class="card" id="gate">
+        <h2>방 접속 코드</h2>
+        <p>받으신 초대 링크로 열면 자동으로 들어갑니다. 코드만 있으면 아래에 넣어 주세요.</p>
+        <form class="code" id="codeForm">
+          <input type="text" id="codeInput" placeholder="예: jo-0000-0000" autocomplete="off" spellcheck="false">
+          <button class="go" type="submit">입장</button>
+        </form>
+        <div class="note" id="gateNote">3인(대표님·비서) 전용 방입니다.</div>
+      </div>
+
+      <div class="card" id="statusCard" hidden>
+        <div class="row">
+          <div>
+            <h2>연결 확인</h2>
+            <p id="statusLine">Supabase 실시간 DB에 연결되어 있습니다.</p>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="nMembers">–</b><span>구성원</span></div>
+          <div class="stat"><b id="nTasks">–</b><span>작업</span></div>
+          <div class="stat"><b id="nMsgs">–</b><span>메시지</span></div>
+          <div class="stat"><b id="nMemos">–</b><span>메모</span></div>
+        </div>
+      </div>
+
+      <div class="card" id="agentsCard" hidden>
+        <h2>지금 비서 상태</h2>
+        <p>오피스맵·비서현황 탭에서 전체 도면으로 볼 수 있습니다.</p>
+        <div id="agentList"></div>
+      </div>
+
+      <div class="card">
+        <h2>이 화면은 뼈대입니다</h2>
+        <p>저장소·DB가 먼저 세워졌고, 화면은 피콜쓰리가 채웁니다. 탭 6개(오피스맵·회의실·작업실·비서현황·AI한도·메모)의 데이터는 이미 들어 있습니다.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-meeting"><div class="card"><h2>회의실</h2><p>@이름 멘션으로 부르는 실시간 대화 — 준비 중입니다.</p></div></section>
+    <section class="panel" id="panel-work"><div class="card"><h2>작업실</h2><p>대기 / 진행중 / 완료 보드 — 준비 중입니다.</p></div></section>
+    <section class="panel" id="panel-agents"><div class="card"><h2>비서현황</h2><p>상태 · 담당 영역 · 최근 활동 — 준비 중입니다.</p></div></section>
+    <section class="panel" id="panel-quota"><div class="card"><h2>AI한도</h2><p>잔여 %는 피클 앱에서만 볼 수 있어요. 여기서는 상태와 오늘 횟수를 보여 드려요.</p></div></section>
+    <section class="panel" id="panel-memo"><div class="card"><h2>메모</h2><p>공유할 메모를 남겨 주세요 — 준비 중입니다.</p></div></section>
+  </main>
+
+  <footer>yening-joint-office · Supabase 실시간 연결</footer>
+</div>
+
+<script type="module">
+const SUPABASE_URL  = '__SUPABASE_URL__';
+const SUPABASE_ANON = '__SUPABASE_ANON_KEY__';
+const ROOM_EMAIL    = '__ROOM_EMAIL__';
+
+const $ = (id) => document.getElementById(id);
+const setConn = (kind, text) => {
+  $('connDot').className = 'dot ' + kind;
+  $('connText').textContent = text;
+};
+
+// 탭
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === b));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + b.dataset.panel));
+});
+
+const readCode = () => {
+  const m = location.hash.match(/k=([^&]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+};
+
+let client = null;
+
+async function enter(code) {
+  if (!code) return;
+  setConn('', '연결 중');
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  client = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, autoRefreshToken: true } });
+  const { error } = await client.auth.signInWithPassword({ email: ROOM_EMAIL, password: code });
+  if (error) {
+    setConn('off', '입장 실패');
+    $('gateNote').innerHTML = '<span class="err">코드가 맞지 않습니다.</span>';
+    $('gate').hidden = false;
+    return;
+  }
+  $('gate').hidden = true;
+  $('statusCard').hidden = false;
+  $('agentsCard').hidden = false;
+  setConn('ok', '연결됨');
+  await load();
+  subscribe();
+}
+
+async function count(table) {
+  const { count, error } = await client.from(table).select('*', { count: 'exact', head: true });
+  return error ? null : count;
+}
+
+async function load() {
+  $('nMembers').textContent = (await count('jo_members')) ?? '–';
+  $('nTasks').textContent   = (await count('jo_tasks'))   ?? '–';
+  $('nMsgs').textContent    = (await count('jo_messages')) ?? '–';
+  $('nMemos').textContent   = (await count('jo_memos'))   ?? '–';
+
+  const { data } = await client.from('jo_members')
+    .select('name,handle,area,kind,jo_agent_state(status,zone,last_activity_at)')
+    .eq('kind', 'agent').order('sort_order');
+  const label = { idle: '대기', working: '작업중', limit: '한도마감', offline: '오프라인' };
+  const dotOf = { idle: 'ok', working: 'warn', limit: 'off', offline: 'off' };
+  $('agentList').innerHTML = (data || []).map(a => {
+    const s = Array.isArray(a.jo_agent_state) ? a.jo_agent_state[0] : a.jo_agent_state;
+    const st = s?.status || 'idle';
+    return `<div class="agent">
+      <div class="ini">${a.name.slice(0,1)}</div>
+      <div><div class="who">${a.name} <span class="muted">${a.handle || ''}</span></div>
+      <div class="area">${a.area || ''}</div></div>
+      <div class="state"><span class="dot ${dotOf[st] || 'off'}"></span>${label[st] || st}</div>
+    </div>`;
+  }).join('') || '<div class="placeholder">비서 정보가 없습니다.</div>';
+}
+
+function subscribe() {
+  client.channel('jo-office')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'jo_messages' }, load)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'jo_agent_state' }, load)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'jo_tasks' }, load)
+    .subscribe((s) => {
+      if (s === 'SUBSCRIBED') setConn('ok', '실시간 연결');
+    });
+}
+
+$('codeForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('codeInput').value.trim();
+  if (!v) return;
+  location.hash = 'k=' + encodeURIComponent(v);
+});
+
+// 시작
+(async () => {
+  const code = readCode();
+  if (!code) { setConn('', '코드 대기'); return; }
+  try { await enter(code); }
+  catch (err) { setConn('off', '연결 오류'); console.error(err); }
+})();
+</script>
+</body>
+</html>
