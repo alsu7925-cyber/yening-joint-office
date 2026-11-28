@@ -72,7 +72,7 @@ create table if not exists public.jo_members (
 );
 
 -- ---------------------------------------------------------------------------
--- 3) 회의실 대화
+-- 3) 회의실 대화 (방 구분 zone: meeting=대회의실 / command=지휘실 / lounge=라운지)
 -- ---------------------------------------------------------------------------
 create table if not exists public.jo_messages (
   id         bigserial primary key,
@@ -80,10 +80,21 @@ create table if not exists public.jo_messages (
   member_id  bigint not null references public.jo_members(id) on delete cascade,
   body       text not null check (char_length(body) between 1 and 4000),
   kind       text not null default 'chat' check (kind in ('chat', 'system', 'notice')),
+  zone       text not null default 'meeting' check (zone in ('meeting', 'command', 'lounge')),
   reply_to   bigint references public.jo_messages(id) on delete set null,
   created_at timestamptz not null default now()
 );
 create index if not exists jo_messages_room_idx on public.jo_messages (room_id, id desc);
+create index if not exists jo_messages_zone_idx on public.jo_messages (room_id, zone, id desc);
+
+-- 이미 만들어진 DB용 (기존 jo_ 데이터 유지). 여러 번 실행해도 안전.
+alter table public.jo_messages add column if not exists zone text;
+update public.jo_messages set zone = 'meeting' where zone is null;
+alter table public.jo_messages alter column zone set default 'meeting';
+alter table public.jo_messages alter column zone set not null;
+alter table public.jo_messages drop constraint if exists jo_messages_zone_check;
+alter table public.jo_messages
+  add constraint jo_messages_zone_check check (zone in ('meeting', 'command', 'lounge'));
 
 -- ---------------------------------------------------------------------------
 -- 4) 멘션 (메시지 트리거가 자동 생성)
@@ -106,11 +117,16 @@ create index if not exists jo_mentions_pending_idx on public.jo_mentions (member
 create table if not exists public.jo_agent_state (
   member_id        bigint primary key references public.jo_members(id) on delete cascade,
   status           text not null default 'idle' check (status in ('idle', 'working', 'limit', 'offline')),
-  zone             text not null default 'command' check (zone in ('command', 'work', 'meeting')),
+  zone             text not null default 'command' check (zone in ('command', 'work', 'meeting', 'lounge')),
   note             text,
   last_activity_at timestamptz,
   updated_at       timestamptz not null default now()
 );
+
+-- 이미 만들어진 DB용: zone 체크에 라운지(lounge) 추가
+alter table public.jo_agent_state drop constraint if exists jo_agent_state_zone_check;
+alter table public.jo_agent_state
+  add constraint jo_agent_state_zone_check check (zone in ('command', 'work', 'meeting', 'lounge'));
 
 -- ---------------------------------------------------------------------------
 -- 6) 작업실
@@ -271,15 +287,18 @@ as $$
      and agent_key_hash = public.jo_hash(p_key)
 $$;
 
--- 1) 내 앞으로 온 대기 멘션 (5분 확인용)
-create or replace function public.jo_pending_mentions(p_slug text, p_key text)
+-- 1) 내 앞으로 온 대기 멘션 (5분 확인용). 반환값 끝에 해당 메시지의 zone 이 함께 온다.
+--    반환 타입이 바뀔 수 있으므로 drop 후 재생성한다.
+drop function if exists public.jo_pending_mentions(text, text);
+create function public.jo_pending_mentions(p_slug text, p_key text)
 returns table (
   mention_id  bigint,
   message_id  bigint,
   body        text,
   author_name text,
   created_at  timestamptz,
-  attempts    int
+  attempts    int,
+  zone        text
 )
 language plpgsql
 security definer
@@ -308,7 +327,7 @@ begin
    );
 
   return query
-    select mm.id, msg.id, msg.body, au.name, msg.created_at, mm.attempts
+    select mm.id, msg.id, msg.body, au.name, msg.created_at, mm.attempts, msg.zone
       from public.jo_mentions mm
       join public.jo_messages msg on msg.id = mm.message_id
       join public.jo_members au on au.id = msg.member_id
@@ -344,13 +363,17 @@ begin
   return true;
 end $$;
 
--- 3) 비서 명의로 말하기
+-- 3) 비서 명의로 말하기 (p_zone: meeting=대회의실(기본) / command=지휘실 / lounge=라운지)
+--    기존 5인자 호출(p_slug, p_key, p_body, p_kind, p_reply_to)은 그대로 동작한다.
+--    PostgreSQL 은 인자를 더한 함수를 교체하지 않고 추가하므로, 기존 5인자 판은 drop 한다.
+drop function if exists public.jo_say(text, text, text, text, bigint);
 create or replace function public.jo_say(
-  p_slug text,
-  p_key  text,
-  p_body text,
-  p_kind text default 'chat',
-  p_reply_to bigint default null
+  p_slug     text,
+  p_key      text,
+  p_body     text,
+  p_kind     text   default 'chat',
+  p_reply_to bigint default null,
+  p_zone     text   default 'meeting'
 )
 returns bigint
 language plpgsql
@@ -361,6 +384,7 @@ declare
   v_member bigint;
   v_room bigint;
   v_id bigint;
+  v_zone text;
 begin
   v_member := public.jo_member_by_key(p_slug, p_key);
   if v_member is null then
@@ -368,8 +392,16 @@ begin
   end if;
   select room_id into v_room from public.jo_members where id = v_member;
 
-  insert into public.jo_messages (room_id, member_id, body, kind, reply_to)
-  values (v_room, v_member, p_body, coalesce(p_kind, 'chat'), p_reply_to)
+  v_zone := lower(btrim(coalesce(p_zone, '')));
+  if v_zone = '' then
+    v_zone := 'meeting';
+  end if;
+  if v_zone not in ('meeting', 'command', 'lounge') then
+    raise exception 'invalid zone: %', p_zone using errcode = '22023';
+  end if;
+
+  insert into public.jo_messages (room_id, member_id, body, kind, reply_to, zone)
+  values (v_room, v_member, p_body, coalesce(p_kind, 'chat'), p_reply_to, v_zone)
   returning id into v_id;
 
   return v_id;
@@ -390,17 +422,24 @@ set search_path = public, pg_temp
 as $$
 declare
   v_member bigint;
+  v_zone text;
 begin
   v_member := public.jo_member_by_key(p_slug, p_key);
   if v_member is null then
     raise exception 'unauthorized' using errcode = '28000';
   end if;
 
+  -- command=지휘실 / work=작업실 / meeting=대회의실 / lounge=라운지
+  v_zone := nullif(lower(btrim(coalesce(p_zone, ''))), '');
+  if v_zone is not null and v_zone not in ('command', 'work', 'meeting', 'lounge') then
+    raise exception 'invalid zone: %', p_zone using errcode = '22023';
+  end if;
+
   insert into public.jo_agent_state (member_id, status, zone, note, updated_at)
-  values (v_member, coalesce(p_status, 'idle'), coalesce(p_zone, 'command'), p_note, now())
+  values (v_member, coalesce(p_status, 'idle'), coalesce(v_zone, 'command'), p_note, now())
   on conflict (member_id) do update
     set status = coalesce(p_status, public.jo_agent_state.status),
-        zone   = coalesce(p_zone, public.jo_agent_state.zone),
+        zone   = coalesce(v_zone, public.jo_agent_state.zone),
         note   = coalesce(p_note, public.jo_agent_state.note),
         updated_at = now();
 end $$;
@@ -449,7 +488,7 @@ end $$;
 revoke all on function public.jo_member_by_key(text, text) from anon, authenticated;
 grant execute on function public.jo_pending_mentions(text, text) to anon, authenticated;
 grant execute on function public.jo_ack_mention(bigint, text)      to anon, authenticated;
-grant execute on function public.jo_say(text, text, text, text, bigint) to anon, authenticated;
+grant execute on function public.jo_say(text, text, text, text, bigint, text) to anon, authenticated;
 grant execute on function public.jo_set_state(text, text, text, text, text) to anon, authenticated;
 grant execute on function public.jo_report_limit(text, text, text) to anon, authenticated;
 

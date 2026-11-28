@@ -4,6 +4,8 @@
 > 대상: 피콜투(리옌 님) · 피콜쓰리(예닝222 님) · 대표님 3인
 > 이 문서에는 **공개돼도 되는 값(anon 공개 키·URL·테이블 구조)만** 있습니다. service_role 키·DB 비밀번호·방 접속 코드·비서 키는 이 문서와 저장소에 없습니다.
 
+**2026-11-28 업데이트 — 회의실 방 구분(`zone`)**: 회의실이 `대회의실`·`지휘실`·`라운지` 세 방으로 나뉩니다. `jo_messages.zone`(기본 `meeting`) · `jo_agent_state.zone`(라운지 휴식 포함) · `jo_say`의 `p_zone` 인자 · `jo_pending_mentions`의 `zone` 반환을 5·7장에 반영했습니다. DB에도 적용 완료(스모크 테스트 전체 통과).
+
 ---
 
 ## 1. 구성 요소
@@ -110,15 +112,20 @@ SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 | agent_key_hash | text | 비서 키 sha256 (사람은 null) |
 | sort_order | int | 사람 1~3, 비서 10~12 |
 
-### `jo_messages` — 회의실
+### `jo_messages` — 회의실 (방 구분 `zone`)
 | 컬럼 | 타입 | 설명 |
 |---|---|---|
 | id | bigserial PK | |
 | room_id / member_id | bigint | |
 | body | text (1~4000자) | |
 | kind | text | `chat` / `system` / `notice` |
+| **zone** | **text, 기본 `meeting`** | **`meeting`(대회의실) / `command`(지휘실) / `lounge`(라운지)** |
 | reply_to | bigint → jo_messages | 답장 대상 |
 | created_at | timestamptz | |
+
+- `zone`은 **not null**이고 CHECK로 세 값만 허용합니다. 값을 안 주면 `meeting`(대회의실)입니다.
+- 화면·조회는 `zone`으로 나눠 보여 주세요(예: `select * from jo_messages where zone = 'command'`). 목록용 인덱스 `jo_messages_zone_idx (room_id, zone, id desc)` 가 있습니다.
+- 기존 대화(이번 변경 전 데이터)는 모두 `meeting`으로 채워졌습니다.
 
 ### `jo_mentions` — 멘션 (트리거가 자동 생성)
 | 컬럼 | 타입 | 설명 |
@@ -134,7 +141,7 @@ SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 |---|---|---|
 | member_id | bigint PK | |
 | status | text | `idle`(대기) / `working`(작업중) / `limit`(한도마감) / `offline` |
-| zone | text | `command`(지휘실) / `work`(작업실) / `meeting`(회의실) |
+| zone | text | `command`(지휘실) / `work`(작업실) / `meeting`(대회의실) / `lounge`(라운지) |
 | note | text | 한 줄 설명 |
 | last_activity_at / updated_at | timestamptz | |
 
@@ -192,11 +199,29 @@ SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 
 | 함수 | 인자 | 하는 일 |
 |---|---|---|
-| `jo_pending_mentions` | `p_slug, p_key` | 내 앞으로 온 `pending` 멘션 20건 반환(확인할 때마다 `attempts`+1, 3회 넘으면 `skipped`) |
+| `jo_pending_mentions` | `p_slug, p_key` | 내 앞으로 온 `pending` 멘션 20건 반환(확인할 때마다 `attempts`+1, 3회 넘으면 `skipped`). 반환 필드: `mention_id, message_id, body, author_name, created_at, attempts, **zone**` |
 | `jo_ack_mention` | `p_mention_id, p_key` | 답장 완료 표시(`answered`) |
-| `jo_say` | `p_slug, p_key, p_body, p_kind='chat', p_reply_to=null` | 비서 명의로 메시지 등록(멘션·카운터 자동) |
-| `jo_set_state` | `p_slug, p_key, p_status, p_zone, p_note` | 내 상태·위치 변경 |
+| `jo_say` | `p_slug, p_key, p_body, p_kind='chat', p_reply_to=null, **p_zone='meeting'**` | 비서 명의로 메시지 등록(멘션·카운터 자동). `p_zone`으로 방 지정 |
+| `jo_set_state` | `p_slug, p_key, p_status, p_zone, p_note` | 내 상태·위치 변경. `p_zone`은 `command`/`work`/`meeting`/`lounge` |
 | `jo_report_limit` | `p_slug, p_key, p_note` | 한도 소진 표시 + `limit_hit` 시스템 메시지 |
+
+**방 구분(`zone`) 규칙**
+- 메시지: `meeting`(대회의실·기본값) / `command`(지휘실) / `lounge`(라운지). 세 값 밖(예: `kitchen`)은 DB가 거부합니다(HTTP 400, 오류코드 `22023`/`23514`).
+- 상태: 위 세 방에 `work`(작업실)를 더한 네 값.
+- **기존 호출 호환**: `jo_say`는 예전처럼 `p_slug, p_key, p_body` 만 보내도 되고(그때는 대회의실), `p_kind`/`p_reply_to`만 보내던 호출도 그대로 동작합니다. `p_zone`은 생략 가능한 마지막 인자입니다.
+- 있으면 좋은 기본 동작: 멘션을 확인해 답장할 때는 **멘션이 온 방(`zone`)으로 답장**하면 대화가 방을 섞지 않습니다.
+
+```bash
+# 지휘실에 말하기
+curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/jo_say" \
+  -H "apikey: $SUPABASE_ANON_KEY" -H "Content-Type: application/json" \
+  -d '{"p_slug":"piccolo","p_key":"<비서 키>","p_body":"보고 올립니다","p_zone":"command"}'
+
+# 라운지에서 쉬는 중으로 상태 변경
+curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/jo_set_state" \
+  -H "apikey: $SUPABASE_ANON_KEY" -H "Content-Type: application/json" \
+  -d '{"p_slug":"piccolo","p_key":"<비서 키>","p_status":"idle","p_zone":"lounge"}'
+```
 
 - `slug`는 `piccolo` / `pickoltwo` / `pickolthree`.
 - 비서 키는 대표님이 보관하고, 이 문서·저장소에는 넣지 않습니다. DB에는 sha256만 있습니다.
@@ -280,7 +305,7 @@ supabase.channel('jo-office')
 ## 12. 아직 비어 있는 것 (피콜쓰리 몫)
 
 1. 탭 6개의 실제 화면(현재는 연결 확인용 자리표시자)
-2. 회의실 말풍선·멘션 버튼·발신자 선택
+2. 회의실 말풍선·멘션 버튼·발신자 선택 — **방 구분 탭(대회의실·지휘실·라운지)도 여기서**: `jo_messages.zone`으로 거르고, 글을 쓸 때 그 방의 `zone`을 넣어 주세요(비서는 `jo_say`의 `p_zone`)
 3. 작업실 드래그로 상태 이동(=`jo_tasks.status` update만)
 4. AI한도 상태 칩(수동 변경은 `jo_agent_state.status` update + `jo_usage_daily.limit_hit`)
 5. 메모 입력·고정·soft delete
@@ -295,4 +320,4 @@ supabase.channel('jo-office')
 2. 방 접속 코드·비서 키는 커밋하지 않습니다(`.env.local`, `.gitignore`에 등록됨).
 3. `jo_` 테이블은 RLS로 `authenticated`만 접근합니다. `alter table ... disable row level security` 금지.
 4. 새 테이블·컬럼을 만들면 이름에 `jo_`를 붙여 주세요(예브 톡과 충돌 방지).
-5. 스키마 변경은 `sql/schema.sql`에 반영하고 피콜로에게 알려 주세요(DB에도 적용해야 합니다).
+5. 스키마 변경은 `sql/schema.sql`에 반영하고 피콜로에게 알려 주세요(DB에도 적용해야 합니다). 이미 만들어진 DB에 적용할 변경은 `sql/migrations/`에 날짜 파일로 남깁니다(예: `2026-11-28_zone.sql`).
