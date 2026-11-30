@@ -176,6 +176,22 @@ function makeClient() {
   };
 }
 
+const briefing = {
+  updated_at: '2026-12-01 06:45',
+  headline: '테스트 오늘 요약 — 셋이 챙겨 둔 하루',
+  schedule: [
+    { date: '2026-12-01', time: '21:30', title: '테스트 샴푸 리마인드', badge: '리마인드', owner: 'piccolo', status: '오늘 밤 알림' },
+    { date: '2026-12-02', title: '테스트 예약발행', badge: '예약발행', owner: 'piccolo', status: '예약발행 완료' },
+    { date: '2026-12-08', time: '10:00', title: '테스트 학원 방문', badge: '방문', owner: 'piccolo', status: '방문 예정' },
+    { date: '2026-12-10', title: '테스트 세차 마감', badge: '마감', owner: 'piccolo', status: '일정 조율 대기' },
+  ],
+  assistants: {
+    piccolo: ['테스트 체험단 회신 확인', '테스트 노션 상태 반영', { text: '테스트 완료 항목', done: true }],
+    pickoltwo: { items: ['테스트 순위 추적 09:00', '테스트 통계 엑셀'] },
+    pickolthree: ['테스트 쇼커 07:30', '테스트 키워드 레이더'],
+  },
+};
+
 const errors = [];
 const vc = new VirtualConsole();
 vc.on('jsdomError', (e) => errors.push('jsdomError: ' + e.message));
@@ -185,6 +201,7 @@ const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true
 const { window } = dom;
 window.Element.prototype.scrollIntoView = function () {};
 window.__fakeSupabase = async () => ({ createClient: () => makeClient() });
+window.fetch = async () => ({ ok: true, json: async () => briefing });
 window.eval(appSrc);
 
 const results = [];
@@ -209,6 +226,46 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   const ready = await waitReady();
   check('앱 부팅·데이터 로드', ready, `mapSummary="${text('#mapSummary')}"`);
   if (!ready) { console.log(errors.join('\n')); process.exit(1); }
+
+  // 홈(오늘) — 첫 화면
+  check('홈 탭이 맨 앞 · 기본 활성', all('#tabs .tab')[0]?.dataset.panel === 'home'
+    && all('#tabs .tab')[0].classList.contains('active')
+    && window.document.querySelector('#panel-home').classList.contains('active'),
+  all('#tabs .tab').map((b) => b.dataset.panel).join(','));
+  check('기존 6개 탭 유지', ['map', 'meeting', 'work', 'agents', 'quota', 'memo']
+    .every((k) => !!window.document.querySelector(`#tabs .tab[data-panel="${k}"]`)), `${all('#tabs .tab').length}개`);
+  check('히어로 일러스트', /assets\/home-hero\.jpg$/.test(window.document.querySelector('#panel-home .hero img').getAttribute('src')));
+  check('히어로 헤드라인·갱신 시각', text('#homeHeadline') === briefing.headline && text('#homeUpdated').includes('2026-12-01 06:45'),
+    `${text('#homeHeadline')} / ${text('#homeUpdated')}`);
+  check('요약 숫자 3개(할 일 4 · 일정 4 · 비서 2/3)', text('#statTasks') === '4' && text('#statSchedule') === '4' && text('#statAgents') === '2/3',
+    `${text('#statTasks')}/${text('#statSchedule')}/${text('#statAgents')}`);
+  check('일정 리스트 4건 + 오늘 표시', all('#homeScheduleList .sched').length === 4 && all('#homeScheduleList .sched.today').length === 1,
+    `${all('#homeScheduleList .sched').length}/${all('#homeScheduleList .sched.today').length}`);
+  check('일정 날짜 배지·상태 배지', text('#homeScheduleList').includes('12/02') && text('#homeScheduleList').includes('예약발행'),
+    text('#homeScheduleList').slice(0, 70));
+  check('비서별 카드 3장 + 캐릭터 아바타', all('#homeAgents .home-agent').length === 3 && all('#homeAgents .av-pic').length === 3,
+    `${all('#homeAgents .home-agent').length}/${all('#homeAgents .av-pic').length}`);
+  check('비서 카드에 실시간 상태 + 작업실 할 일 + 오늘 챙김', text('#homeAgents').includes('작업중')
+    && text('#homeAgents').includes('오피스 스냅샷') && text('#homeAgents').includes('테스트 체험단 회신 확인'),
+  text('#homeAgents').slice(0, 80));
+  check('브리핑 완료 항목 표시', all('#homeAgents .brief li.done').length === 1, `${all('#homeAgents .brief li.done').length}`);
+
+  // 요약 카드 이동
+  window.document.querySelector('.stat[data-home-jump="schedule"]').click();
+  await wait(30);
+  check('다가오는 일정 카드 → 일정 섹션', window.document.querySelector('#panel-home').classList.contains('active')
+    && window.document.querySelector('#homeSchedule').classList.contains('flash'));
+  window.document.querySelector('.stat[data-goto="work"]').click();
+  await wait(30);
+  check('오늘 할 일 카드 → 작업실', window.document.querySelector('#panel-work').classList.contains('active'));
+  window.document.querySelector('.tab[data-panel="home"]').click();
+  await wait(30);
+  check('홈으로 돌아오기', window.document.querySelector('#panel-home').classList.contains('active'));
+  window.document.querySelector('#homeAgents [data-goto="meeting"]').click();
+  await wait(30);
+  check('비서 카드 회의실 가기', window.document.querySelector('#panel-meeting').classList.contains('active'));
+  window.document.querySelector('.tab[data-panel="home"]').click();
+  await wait(30);
 
   // 오피스맵
   check('오피스맵 요약 문구', text('#mapSummary') === '대표님, 비서 3명 중 1명이 대기 중이에요', text('#mapSummary'));
@@ -381,6 +438,29 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   window.document.querySelector('#signOut').click();
   await wait(30);
   check('로그아웃 시 코드 화면', !window.document.querySelector('#gate').hidden);
+
+  // 브리핑 파일이 없어도(fetch 실패) Supabase 값만으로 홈이 뜨는지 — 방어 코딩
+  {
+    const vc2 = new VirtualConsole();
+    const dom2 = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.test/', virtualConsole: vc2 });
+    const w2 = dom2.window;
+    w2.Element.prototype.scrollIntoView = function () {};
+    w2.__fakeSupabase = async () => ({ createClient: () => makeClient() });
+    w2.eval(appSrc);
+    const start2 = Date.now();
+    while (Date.now() - start2 < 4000) {
+      if (w2.document.querySelector('#gate').hidden && /^\d+$/.test(w2.document.querySelector('#statTasks').textContent.trim())) break;
+      await wait(25);
+    }
+    check('브리핑 없이도 홈 기본 문구', w2.document.querySelector('#homeHeadline').textContent.includes('오늘도 셋이 챙기고 있어요'),
+      w2.document.querySelector('#homeHeadline').textContent);
+    check('브리핑 없으면 일정 자리에 안내', !!w2.document.querySelector('#homeScheduleList .home-empty'),
+      w2.document.querySelector('#homeScheduleList').textContent.trim().slice(0, 40));
+    check('브리핑 없어도 실시간 숫자·비서 카드', /^\d+$/.test(w2.document.querySelector('#statTasks').textContent.trim())
+      && w2.document.querySelectorAll('#homeAgents .home-agent').length === 3,
+    `${w2.document.querySelector('#statTasks').textContent} / ${w2.document.querySelectorAll('#homeAgents .home-agent').length}`);
+    dom2.window.close();
+  }
 
   const failed = results.filter((r) => !r.ok);
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.extra ? '  → ' + r.extra : ''}`);

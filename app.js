@@ -91,13 +91,14 @@ const S = {
   usage: new Map(),      // member_id → jo_usage_daily(오늘)
   tasks: [],
   memos: [],
+  briefing: null,        // assets/briefing.json (홈 대시보드용 · 없으면 Supabase 값만 쓴다)
   messages: [],
   msgById: new Map(),
   mentionsByMessage: new Map(),
   msgHasMore: false,
   msgLoaded: false,
   day: joToday(),
-  tab: 'map',
+  tab: 'home',
   senderId: null,
   meetingFilter: 'all',
   meetingZone: 'all',
@@ -139,6 +140,7 @@ function nextResetAt() {
 
 const clockFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' });
 const dateFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' });
+const dayFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' });
 
 function fmtClock(iso) {
   if (!iso) return '';
@@ -163,6 +165,30 @@ function fmtRel(iso) {
 
 function fmtHourMin(due) {
   return due ? String(due).slice(0, 5) : '';
+}
+
+/* 'YYYY-MM-DD' → '12/02' (브리핑 일정 날짜 배지) */
+function fmtMonthDay(date) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+  return m ? `${m[2]}/${m[3]}` : String(date || '');
+}
+
+/* 오늘(04:00 기준 joToday)과 며칠 차이인지 */
+function dayDiff(date) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+  if (!m) return null;
+  const target = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const [y, mo, d] = joToday().split('-').map(Number);
+  return Math.round((target - Date.UTC(y, mo - 1, d)) / 86400e3);
+}
+
+function ddayLabel(date) {
+  const n = dayDiff(date);
+  if (n === null) return '';
+  if (n === 0) return '오늘';
+  if (n === 1) return '내일';
+  if (n > 1) return `D-${n}`;
+  return `${-n}일 지남`;
 }
 
 function shortName(member) {
@@ -358,6 +384,53 @@ async function loadMemos() {
     .eq('room_id', S.room.id).is('deleted_at', null).order('id', { ascending: false }))) || [];
 }
 
+/* 홈 대시보드 브리핑 — 파일이 없거나 깨져도 Supabase 값만으로 화면이 뜨도록 실패를 삼킨다 */
+async function loadBriefing() {
+  try {
+    const res = await fetch(`assets/briefing.json?v=${Date.now()}`, { cache: 'no-store' });
+    if (!res || !res.ok) throw new Error(`briefing ${res ? res.status : 'fetch'}`);
+    S.briefing = normalizeBriefing(await res.json());
+  } catch (e) {
+    console.warn('briefing', e);
+    S.briefing = null;
+  }
+}
+
+function normalizeBriefing(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rows = Array.isArray(raw.schedule) ? raw.schedule : [];
+  const schedule = rows.filter((x) => x && x.title).map((x, i) => ({
+    date: x.date ? String(x.date) : '',
+    time: x.time ? String(x.time) : '',
+    title: String(x.title),
+    badge: x.badge ? String(x.badge) : '',
+    owner: x.owner ? String(x.owner) : '',
+    status: x.status ? String(x.status) : '',
+    order: i,
+  })).sort((a, b) => {
+    const ka = `${a.date} ${a.time}`;
+    const kb = `${b.date} ${b.time}`;
+    if (ka !== kb) return ka < kb ? -1 : 1;
+    return a.order - b.order;
+  });
+  return {
+    updated_at: raw.updated_at ? String(raw.updated_at) : '',
+    headline: raw.headline ? String(raw.headline) : '',
+    schedule,
+    assistants: raw.assistants && typeof raw.assistants === 'object' ? raw.assistants : {},
+  };
+}
+
+/* assistants[slug] 는 문자열 배열도, {items:[...]} 도 받는다 */
+function briefingItems(slug) {
+  const raw = S.briefing?.assistants?.[slug];
+  const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.items) ? raw.items : []);
+  return list.map((x) => (typeof x === 'string'
+    ? { text: x, done: false }
+    : { text: String(x?.text || x?.title || ''), done: !!x?.done }))
+    .filter((x) => x.text);
+}
+
 const MSG_FIELDS = 'id,room_id,member_id,body,kind,zone,reply_to,created_at';
 
 async function loadMentionsFor(rows) {
@@ -433,7 +506,7 @@ async function pullNewMessages() {
 async function loadAll() {
   await loadRoom();
   await loadMembers();
-  await Promise.all([loadStates(), loadUsage(), loadTasks(), loadMemos()]);
+  await Promise.all([loadStates(), loadUsage(), loadTasks(), loadMemos(), loadBriefing()]);
   await loadMessagesInitial();
 }
 
@@ -486,8 +559,8 @@ function subscribe() {
 
   bind('jo_messages', () => debounce('messages', () => guarded('messages', async () => { await pullNewMessages(); renderMap(); })));
   bind('jo_mentions', () => debounce('messages', () => guarded('mentions', async () => { await pullNewMessages(); })));
-  bind('jo_tasks', () => debounce('tasks', () => guarded('tasks', async () => { await loadTasks(); renderBoard(); renderMap(); })));
-  bind('jo_agent_state', () => debounce('state', () => guarded('state', async () => { await loadStates(); renderMap(); renderAgents(); renderQuota(); renderMeeting(); })));
+  bind('jo_tasks', () => debounce('tasks', () => guarded('tasks', async () => { await loadTasks(); renderBoard(); renderMap(); renderHome(); })));
+  bind('jo_agent_state', () => debounce('state', () => guarded('state', async () => { await loadStates(); renderMap(); renderHome(); renderAgents(); renderQuota(); renderMeeting(); })));
   bind('jo_usage_daily', () => debounce('usage', () => guarded('usage', async () => { await loadUsage(); renderQuota(); renderAgents(); })));
   bind('jo_memos', () => debounce('memos', () => guarded('memos', async () => { await loadMemos(); renderMemos(); })));
   bind('jo_members', () => debounce('members', () => guarded('members', async () => { await loadMembers(); renderAll(); })));
@@ -546,12 +619,96 @@ function agentName(id) {
 /* ── 렌더: 전체 ─────────────────────────────────────────────────────────── */
 
 function renderAll() {
+  renderHome();
   renderMap();
   renderMeeting();
   renderBoard();
   renderAgents();
   renderQuota();
   renderMemos();
+}
+
+/* ── 렌더: 홈(오늘) ───────────────────────────────────────────────────────── */
+
+function renderHome() {
+  if (!S.ready) return;
+  const b = S.briefing;
+
+  const dateEl = $('#homeDate');
+  if (dateEl) {
+    try { dateEl.textContent = dayFmt.format(new Date()); } catch { dateEl.textContent = joToday(); }
+  }
+  const headline = $('#homeHeadline');
+  if (headline) headline.textContent = b?.headline || '오늘도 셋이 챙기고 있어요';
+  const updated = $('#homeUpdated');
+  if (updated) {
+    updated.textContent = b?.updated_at
+      ? `${b.updated_at} 브리핑 갱신`
+      : '브리핑 파일이 없어 실시간 값만 보여 드려요';
+  }
+
+  const open = S.tasks.filter((t) => t.status === '대기' || t.status === '진행중').length;
+  const schedule = b?.schedule || [];
+  const online = S.agents.filter((a) => {
+    const k = displayState(a).key;
+    return k !== 'offline' && k !== 'limit';
+  }).length;
+  if ($('#statTasks')) $('#statTasks').textContent = String(open);
+  if ($('#statSchedule')) $('#statSchedule').textContent = String(schedule.length);
+  if ($('#statAgents')) $('#statAgents').textContent = S.agents.length ? `${online}/${S.agents.length}` : '–';
+  if ($('#homeScheduleCount')) $('#homeScheduleCount').textContent = schedule.length ? `${schedule.length}건` : '';
+
+  // 다가오는 일정 · 마감
+  const sched = $('#homeScheduleList');
+  if (sched) {
+    sched.innerHTML = schedule.length ? schedule.map((item) => {
+      const diff = dayDiff(item.date);
+      const tone = diff != null && diff < 0 ? 'past' : diff === 0 ? 'today' : '';
+      const owner = S.agents.find((a) => a.slug === item.owner);
+      const dot = tone === 'past' ? 'warn' : 'ok';
+      return `<article class="sched ${tone}">
+        <div class="sdate"><b>${esc(fmtMonthDay(item.date))}</b><span>${esc(ddayLabel(item.date))}</span></div>
+        <div class="sbody">
+          <h4>${esc(item.title)}</h4>
+          <div class="smeta">
+            ${item.badge ? `<span class="sbadge">${esc(item.badge)}</span>` : ''}
+            ${item.status ? `<span class="sstat"><i class="dot ${dot}"></i>${esc(item.status)}</span>` : ''}
+            ${owner ? `<span class="swho">${esc(owner.name)}</span>` : ''}
+          </div>
+        </div>
+      </article>`;
+    }).join('') : `<div class="home-empty">브리핑 일정이 아직 없어요.<br>위 요약 숫자와 작업실은 실시간 값으로 보여 드리고 있어요.</div>`;
+  }
+
+  // 비서별 오늘의 챙김
+  const wrap = $('#homeAgents');
+  if (wrap) {
+    wrap.innerHTML = S.agents.map((a) => {
+      const d = displayState(a);
+      const st = stateOf(a);
+      const tasks = S.tasks
+        .filter((t) => t.owner_id === a.id && (t.status === '대기' || t.status === '진행중'))
+        .sort(taskSort).slice(0, 3);
+      const items = briefingItems(a.slug).slice(0, 5);
+      const note = st.note || (d.key === 'idle' ? '대기 중' : d.label);
+      return `<article class="home-agent">
+        <div class="head">
+          ${av(a, 'ini lg')}
+          <div class="idname"><b>${esc(a.name)}</b><span>${esc(a.handle || '')}</span></div>
+          <span class="status ${d.key}"><i class="dot ${d.dot}"></i>${esc(d.label)}</span>
+        </div>
+        <p class="note">${esc(note)}${d.stale ? ' <span class="muted">· 15분 무활동</span>' : ''}</p>
+        ${tasks.length ? `<ul class="atasks">${tasks.map((t) => `
+          <li><i class="dot ${t.status === '진행중' ? 'warn' : 'off'}"></i><span>${esc(t.title)}</span><em>${esc(t.status)}</em></li>`).join('')}</ul>` : ''}
+        ${items.length ? `<p class="brief-label">오늘 챙김</p><ul class="brief">${items.map((x) => `
+          <li class="${x.done ? 'done' : ''}"><i class="dot"></i><span>${esc(x.text)}</span></li>`).join('')}</ul>` : ''}
+        <div class="agent-foot">
+          <button class="btn sm" type="button" data-goto="work">작업실 보기</button>
+          <button class="btn sm ghost" type="button" data-goto="meeting">회의실 가기</button>
+        </div>
+      </article>`;
+    }).join('') || '<div class="home-empty">비서 정보를 불러오는 중이에요</div>';
+  }
 }
 
 /* ── 렌더: 오피스맵 ─────────────────────────────────────────────────────── */
@@ -1128,6 +1285,7 @@ async function setTaskStatus(id, status) {
     await q(S.client.from('jo_tasks').update({ status }).eq('id', id));
     task.status = status;
     renderBoard();
+    renderHome();
     toast(`'${status}'로 옮겼어요.`);
   } catch (e) {
     toast(e?.message || '상태를 바꾸지 못했어요.');
@@ -1151,6 +1309,7 @@ async function saveTask() {
     else await q(S.client.from('jo_tasks').insert({ ...payload, room_id: S.room.id }));
     await loadTasks();
     renderBoard();
+    renderHome();
     closeSheet();
     toast(S.sheetTask ? '저장했어요.' : '업무를 추가했어요.');
   } catch (e) {
@@ -1164,6 +1323,7 @@ async function deleteTask() {
     await q(S.client.from('jo_tasks').delete().eq('id', S.sheetTask));
     await loadTasks();
     renderBoard();
+    renderHome();
     closeSheet();
     toast('삭제했어요.');
   } catch (e) {
@@ -1294,6 +1454,7 @@ function switchTab(name) {
   if (name === 'quota') renderQuota();
   if (name === 'memo') renderMemos();
   if (name === 'agents') renderAgents();
+  if (name === 'home') renderHome();
 }
 
 async function jumpToMessage(id) {
@@ -1401,6 +1562,19 @@ function bindEvents() {
   // 전역 클릭 위임
   document.addEventListener('click', (e) => {
     const t = e.target;
+
+    // 홈: 요약 카드 → 일정 섹션으로 스크롤
+    const homeJump = t.closest('[data-home-jump]');
+    if (homeJump) {
+      switchTab('home');
+      const target = homeJump.dataset.homeJump === 'schedule' ? $('#homeSchedule') : null;
+      if (target) {
+        target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        target.classList.add('flash');
+        setTimeout(() => target.classList.remove('flash'), 1500);
+      }
+      return;
+    }
 
     const goto = t.closest('[data-goto]');
     if (goto) {
@@ -1605,7 +1779,7 @@ function bindEvents() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !S.ready) return;
     guarded('visible', async () => {
-      await Promise.all([loadStates(), loadUsage(), loadTasks(), loadMemos()]);
+      await Promise.all([loadStates(), loadUsage(), loadTasks(), loadMemos(), loadBriefing()]);
       await pullNewMessages();
       renderAll();
     });
