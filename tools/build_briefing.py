@@ -101,11 +101,13 @@ def build_schedule(report, today):
         memo = crop(camp.get("memo"), 40)
         visit_is_future = visit and visit >= today.isoformat()
         deadline_ok = deadline and deadline >= today.isoformat()
-        if not visit_is_future and not deadline_ok:
+        # 초안/회신 대기는 날짜가 지났어도 계속 챙겨야 할 줄이라 남긴다.
+        needs_reply = "초안" in status_raw or "회신" in status_raw
+        if not visit_is_future and not deadline_ok and not needs_reply:
             continue
-        when = visit if visit_is_future else deadline
+        when = visit if visit_is_future else (deadline or today.isoformat())
         time = str(camp.get("visit") or "")[11:16] if visit_is_future else ""
-        if "초안" in status_raw or "회신" in status_raw:
+        if needs_reply:
             badge, status = "회신 대기", f"{status_raw}{' · ' + memo if memo else ''}"
         elif "예약발행" in status_raw:
             badge, status = "예약발행", f"{status_raw}{' · ' + memo if memo else ''}"
@@ -145,14 +147,29 @@ def build_schedule(report, today):
     return rows
 
 
-def merge_manual(rows, previous):
+def first_token(title):
+    return str(title or "").split()[0] if str(title or "").split() else ""
+
+
+def merge_manual(rows, previous, today):
+    """기존 파일의 manual 줄을 살린다.
+    - 같은 상대(첫 낱말)로 이미 새로 만든 줄이 있으면 건너뛴다(중복 방지).
+    - 어제보다 오래된 manual 줄은 지운다.
+    """
+    heads = {first_token(x.get("title")) for x in rows}
+    floor = (today - dt.timedelta(days=1)).isoformat()
     manual = [x for x in ((previous or {}).get("schedule") or [])
               if isinstance(x, dict) and x.get("manual") and x.get("title")]
-    seen = {(x.get("date"), x.get("title")) for x in rows}
     for item in manual:
-        if (item.get("date"), item.get("title")) in seen:
+        if str(item.get("date") or "") < floor:
             continue
-        rows.append({k: item[k] for k in ("date", "time", "title", "badge", "owner", "status", "manual") if k in item})
+        if first_token(item.get("title")) in heads:
+            continue
+        if (item.get("date"), item.get("title")) in {(x.get("date"), x.get("title")) for x in rows}:
+            continue
+        row = {k: item[k] for k in ("date", "time", "title", "badge", "owner", "status", "manual") if k in item}
+        rows.append(row)
+        heads.add(first_token(row.get("title")))
     rows.sort(key=lambda x: (str(x.get("date") or ""), str(x.get("time") or "")))
     return rows
 
@@ -174,18 +191,19 @@ def make_headline(rows, today):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 결과만 출력")
+    ap.add_argument("--report", default=str(REPORT), help="입력 스냅샷 경로(기본: work/yening_office/daily_report.json)")
     args = ap.parse_args()
 
-    report = load_json(REPORT)
+    report = load_json(pathlib.Path(args.report))
     if report is None:
-        print(f"[fail] 스냅샷을 읽지 못했습니다: {REPORT}", file=sys.stderr)
+        print(f"[fail] 스냅샷을 읽지 못했습니다: {args.report}", file=sys.stderr)
         return 1
 
     now = dt.datetime.now(KST)
     today = now.date()
     previous = load_json(OUT) or {}
 
-    rows = merge_manual(build_schedule(report, today), previous)
+    rows = merge_manual(build_schedule(report, today), previous, today)
     assistants = previous.get("assistants") if isinstance(previous.get("assistants"), dict) else None
     if not assistants:
         assistants = DEFAULT_ASSISTANTS
