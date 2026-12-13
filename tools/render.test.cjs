@@ -17,17 +17,17 @@ const today = () => {
 };
 
 const db = {
-  jo_rooms: [{ id: 1, slug: 'main', name: '🏢 3인 합동 비서실' }],
+  jo_rooms: [{ id: 1, slug: 'main', name: '🏢 내 꼬붕들 ❤️' }],
   jo_members: [
     { id: 1, room_id: 1, name: '예닝 대표님', handle: '@yening7', slug: null, kind: 'human', is_admin: true, area: '본캐 · 오피스 · 티스토리', sort_order: 1 },
     { id: 2, room_id: 1, name: '리옌 대표님', handle: '@liyen6', slug: null, kind: 'human', is_admin: true, area: '피콜투 측 대표', sort_order: 2 },
     { id: 3, room_id: 1, name: '예닝222 대표님', handle: '@yening2', slug: null, kind: 'human', is_admin: true, area: '피콜쓰리 측 대표', sort_order: 3 },
-    { id: 4, room_id: 1, name: '피콜로', handle: '@yening7', slug: 'piccolo', kind: 'agent', is_admin: false, area: '이슈 키워드 · 노션 체험단·캘린더 · 오피스 · 티스토리 발행', sort_order: 10 },
-    { id: 5, room_id: 1, name: '피콜투', handle: '@liyen6', slug: 'pickoltwo', kind: 'agent', is_admin: false, area: '통계 엑셀 · 어제 글 순위 추적 · 저녁 브리핑 · 댓글 답글', sort_order: 11 },
-    { id: 6, room_id: 1, name: '피콜쓰리', handle: '@yening2', slug: 'pickolthree', kind: 'agent', is_admin: false, area: '쇼핑커넥트 추천 · 사진·인스타 수집 · 픽모아 원고 · 키워드 레이더', sort_order: 12 },
-    { id: 7, room_id: 1, name: '뮤탱', handle: '@mutang', slug: 'mutang', kind: 'agent', is_admin: false, area: '영상 제작 · 네이버 로그인 보조', sort_order: 13 },
-    { id: 8, room_id: 1, name: '츄베릅', handle: '@chubereup', slug: 'chubereup', kind: 'agent', is_admin: false, area: '매일 07:00 자료(file.csv) 수집', sort_order: 14 },
-    { id: 9, room_id: 1, name: '뮤퉁', handle: '@mutoong', slug: 'mutoong', kind: 'agent', is_admin: false, area: '업무 보조 · 블로그 지원', sort_order: 15 },
+    { id: 4, room_id: 1, name: '피콜로', handle: '@yening7', slug: 'piccolo', kind: 'agent', is_admin: false, area: '메인 비서 · 총괄 — 티스토리 3곳 매일 발행·검수 · 체험단 · 노션 마스터 센터 · 07:00 아침 브리핑 · 08:05 수익 정산 · 23:30 최종 브리핑 · 예브 챌린지 · 아침 키워드 업로드 · 나니비니 배포', sort_order: 10 },
+    { id: 5, room_id: 1, name: '피콜투', handle: '@liyen6', slug: 'pickoltwo', kind: 'agent', is_admin: false, area: '네이버 블로그 원고·소통 보조 — 매일 아침 청약·지역개발 글감 브리핑 (07:25) · 마감 통계 · 수익 연동', sort_order: 11 },
+    { id: 6, room_id: 1, name: '피콜쓰리', handle: '@yening2', slug: 'pickolthree', kind: 'agent', is_admin: false, area: '이슈 키워드 · 검수 보조 — 매일 아침 이슈 키워드 수집·전달 (07:15) · 나니비니 검수 보조', sort_order: 12 },
+    { id: 7, room_id: 1, name: '뮤탱', handle: '@mutang', slug: 'mutang', kind: 'agent', is_admin: false, area: '블로그 3곳 통계 · 클립 영상 — 예지브러리·픽모아·세이브데스크 통계 · 08:00 어제 확정 실적 · 23:20 당일 통계 · 클립(숏폼) 영상 제작 · 쇼커 고수수료 확인 · 블로그별 링크 발급 · PC 크롬 보조', sort_order: 13 },
+    { id: 8, room_id: 1, name: '츄베릅', handle: '@chubereup', slug: 'chubereup', kind: 'agent', is_admin: false, area: '자료 담당 — 매일 07:00 전날 글 목록 file.csv 생성 · 드라이브 · 비서실 업로드', sort_order: 14 },
+    { id: 9, room_id: 1, name: '뮤퉁', handle: '@mutoong', slug: 'mutoong', kind: 'agent', is_admin: false, area: '서브 3곳 통계 담당 — 워드데스크·내몸데스크·스포브리핑 통계 확인·수집 · 23:20 당일 통계 업로드 · 블로그·크리에이터 어드바이저 통계만 열람', sort_order: 15 },
   ],
   jo_agent_state: [
     { member_id: 4, status: 'working', zone: 'command', note: '픽모아 원고 정리 중', last_activity_at: iso(2 * 60000), updated_at: iso(2 * 60000) },
@@ -291,7 +291,10 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   check('파일 첨부 버튼·입력', !!window.document.querySelector('#fileBtn') && !!window.document.querySelector('#fileInput[type=file]'));
   check('뮤탱 아바타 이미지 연결', all('#mapChips .av-pic').some((el) => (el.getAttribute('style') || '').includes('mutaeng_character.png')),
     all('#mapChips .av-pic').map((el) => el.getAttribute('style')).join(' | ').slice(0, 120));
-  check('뮤탱 이름·담당 영역 노출', text('#agentCards').includes('뮤탱') && text('#agentCards').includes('영상 제작'));
+  check('뮤탱 이름·담당 영역 노출', text('#agentCards').includes('뮤탱') && text('#agentCards').includes('클립(숏폼) 영상 제작'));
+  check('뮤탱 쇼커 링크 발급 항목', text('#agentCards').includes('블로그별(예브·픽모아·세데) 링크 발급'));
+  check('뮤탱 쇼커 후보·수수료 검수', text('#agentCards').includes('쇼커 후보 발굴'));
+  check('피콜쓰리는 쇼커에서 빠짐', !text('#agent-card-6').includes('쇼커'), text('#agent-card-6').slice(0, 90));
   check('멘션 칩 @뮤탱', !!window.document.querySelector('#mentions [data-mention="@뮤탱"]'));
   check('오피스맵 요약 문구', text('#mapSummary') === '대표님, 비서 6명 중 4명이 대기 중이에요', text('#mapSummary'));
   check('구역 범례 4개(라운지 포함)', all('#mapLegend span').length === 4 && text('#mapLegend').includes('라운지'), `${all('#mapLegend span').length}`);
@@ -453,9 +456,11 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   // 비서현황
   window.document.querySelector('.tab[data-panel="agents"]').click();
   check('비서현황 카드 6개', all('#agentCards .agent-card').length === 6);
+  check('브랜드명 = 내 꼬붕들 ❤️', text('header .brand h1') === '내 꼬붕들 ❤️', text('header .brand h1'));
   check('비서현황 캐릭터 아바타 6개', all('#agentCards .av-pic').length === 6, `${all('#agentCards .av-pic').length}`);
   check('라운지 위치 표기', text('#agentCards').includes('라운지'), text('#agentCards').slice(0, 80));
-  check('담당 영역 노출', text('#agentCards').includes('키워드 레이더'));
+  check('담당 영역 노출', text('#agentCards').includes('이슈 키워드') && all('#agentCards .role-list').length === 6,
+    `${all('#agentCards .role-list').length}개 목록 / ${all('#agentCards .role-list li').length}항목`);
   check('오늘 카운터', text('#agentCards').includes('응답 12회 · 작업 4건'));
 
   // AI한도
@@ -504,7 +509,7 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
       if (w2.document.querySelector('#gate').hidden && /^\d+$/.test(w2.document.querySelector('#statTasks').textContent.trim())) break;
       await wait(25);
     }
-    check('브리핑 없이도 홈 기본 문구', w2.document.querySelector('#homeHeadline').textContent.includes('오늘도 셋이 챙기고 있어요'),
+    check('브리핑 없이도 홈 기본 문구', w2.document.querySelector('#homeHeadline').textContent.includes('오늘도 여섯이 챙기고 있어요'),
       w2.document.querySelector('#homeHeadline').textContent);
     check('브리핑 없으면 일정 자리에 안내', !!w2.document.querySelector('#homeScheduleList .home-empty'),
       w2.document.querySelector('#homeScheduleList').textContent.trim().slice(0, 40));

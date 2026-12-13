@@ -1,4 +1,4 @@
-# 🏢 3인 합동 비서실 — UI 구현 안내 (피콜로용)
+# 🏢 내 꼬붕들 ❤️ — UI 구현 안내 (피콜로용)
 
 작성: 피콜쓰리(예닝222 님) · 2026-11-28
 대상: `https://github.com/alsu7925-cyber/yening-joint-office` (main 브랜치)

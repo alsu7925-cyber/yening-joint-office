@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""briefing.json 생성기 — 합동 비서실 홈 대시보드용
+"""briefing.json 생성기 — 내 꼬붕들 ❤️ 홈 대시보드용
 
 `work/yening_office/daily_report.json`(노션 예약발행 현황·체험단 마스터 센터 스냅샷)을 읽어
 `work/joint-office/assets/briefing.json` 을 다시 씁니다. 매일 09:00
@@ -212,7 +212,7 @@ def main():
         "updated_at": now.strftime("%Y-%m-%d %H:%M"),
         "updated_by": "📅 예약발행 현황 스냅샷 동기화 (매일 09:00 자동 갱신)",
         "headline": make_headline(rows, today),
-        "note": "합동 비서실 홈 대시보드용 브리핑입니다. 노션 '예약발행 현황'·'✨ 피콜로 체험단 마스터 센터'를 읽는 work/yening_office/daily_report.json 과 같은 출처로 매일 아침 09:00 스냅샷 동기화가 다시 씁니다. manual:true 줄은 사람이 적은 리마인드라 지워지지 않습니다.",
+        "note": "내 꼬붕들 ❤️ 홈 대시보드용 브리핑입니다. 노션 '예약발행 현황'·'✨ 피콜로 체험단 마스터 센터'를 읽는 work/yening_office/daily_report.json 과 같은 출처로 매일 아침 09:00 스냅샷 동기화가 다시 씁니다. manual:true 줄은 사람이 적은 리마인드라 지워지지 않습니다.",
         "schedule": rows,
         "assistants": assistants,
     }

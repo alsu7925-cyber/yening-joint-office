@@ -411,6 +411,12 @@ input[type=text]:focus,input[type=time]:focus,select:focus{border-color:var(--ro
 .kv > div{display:flex;gap:8px;font-size:11px;line-height:1.5}
 .kv dt{flex:none;width:58px;color:var(--muted)}
 .kv dd{margin:0;color:var(--text);min-width:0}
+/* 6인 업무 분장 목록 (비서현황 카드·상세 시트) */
+.role-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.role-list li{position:relative;padding-left:10px;font-size:11px;line-height:1.55;color:#6B645D}
+.role-list li::before{content:'·';position:absolute;left:0;color:var(--rose);font-weight:700}
+.role-list.sheet-role{margin:6px 0 12px}
+.role-list.sheet-role li{font-size:12px}
 .agent-actions{display:flex;gap:6px;margin-top:10px}
 @media (min-width:640px){
   .agents-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}

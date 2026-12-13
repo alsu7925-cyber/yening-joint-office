@@ -1,5 +1,5 @@
 /* ============================================================================
-   🏢 3인 합동 비서실 — app.js
+   🏢 내 꼬붕들 ❤️ — app.js
    · Supabase Auth(방 접속 코드)로 로그인한 authenticated 역할만 테이블을 읽고 쓴다.
    · 멘션 파싱·카운터·04:00 리셋은 전부 서버(트리거·RPC)가 한다. 화면은 그리기만 한다.
    · 공개 값(SUPABASE_URL · anon 키 · 방 계정 이메일)만 쓴다. 비밀값은 이 파일에 없다.
@@ -76,6 +76,75 @@ const CHARS = {
   chubereup:   { src: 'assets/chubereup_character.png',   size: '238%', x: '46.5%', y: '24%' },
   mutoong:     { src: 'assets/mutoong_character.png',     size: '238%', x: '49.5%', y: '37%' },
 };
+
+/* 6인 최종 업무 분장 (2026-12-14 확정) — 비서현황 카드·상세 시트의 '담당 영역' 표시.
+   DB jo_members.area 에도 같은 내용이 들어 있고, DB 값이 비어 있으면 이 맵을 쓴다. */
+const ROLES = {
+  piccolo: {
+    title: '메인 비서 · 총괄',
+    items: [
+      '07:15 티스토리 3곳(펫·플랜트·픽모아) 키워드 수집 → 전체 취합 · 07:40 노션 8곳 업로드',
+      '티스토리 3곳 매일 발행·검수',
+      '체험단 · 노션 마스터 센터',
+      '07:00 아침 브리핑 · 08:05 수익 정산 · 23:30 최종 브리핑 (오피스·장부 반영)',
+      '예브 챌린지 · 나니비니 배포',
+    ],
+  },
+  pickoltwo: {
+    title: '네이버 원고·소통 보조',
+    items: [
+      '07:25 청약·지역개발 글감 브리핑 전달',
+      '원고 작성 · 댓글 소통 보조',
+      '마감 통계 · 수익 연동',
+    ],
+  },
+  pickolthree: {
+    title: '이슈 키워드 · 검수 보조',
+    items: [
+      '07:15 예지브러리·픽모아(네이버)·세이브데스크 키워드 수집·전달',
+      '긴급 이슈 선별',
+      '나니비니 검수 보조',
+    ],
+  },
+  mutang: {
+    title: '블로그 3곳 실적·통계 · 쇼커 · 클립',
+    items: [
+      '08:00 전날 확정 애드포스트·쇼커 실적 수집·업로드 (08:05 정산 직전)',
+      '쇼커 후보 발굴 → 수수료 검수',
+      '요청 시 블로그별(예브·픽모아·세데) 링크 발급',
+      '23:20 예지브러리·픽모아·세이브데스크 당일 통계 수집·업로드',
+      '클립(숏폼) 영상 제작',
+      'PC 크롬 보조',
+    ],
+  },
+  mutoong: {
+    title: '서브 3곳 키워드 · 통계 담당',
+    items: [
+      '07:15 워드데스크·내몸데스크·스포브리핑 키워드 수집·전달',
+      '23:20 워드데스크·내몸데스크·스포브리핑 당일 통계 수집·업로드',
+      '블로그·크리에이터 어드바이저 통계만 열람 · 메일·쪽지 등 타 서비스는 하지 않음',
+    ],
+  },
+  chubereup: {
+    title: '자료 담당 (Cue AI)',
+    items: [
+      '매일 07:00 전날 글 목록 file.csv 생성',
+      '드라이브 · 비서실 업로드',
+    ],
+  },
+};
+
+function roleOf(member) {
+  const r = member && member.slug ? ROLES[member.slug] : null;
+  if (r) return r;
+  return { title: member?.area || '—', items: [] };
+}
+
+/* DB jo_members.area 에 넣는 한 줄 요약 (제목 — 항목 · 항목) */
+function roleLine(member) {
+  const r = roleOf(member);
+  return r.items.length ? `${r.title} — ${r.items.join(' · ')}` : r.title;
+}
 
 const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|뮤탱|츄베릅|뮤퉁|all|전체|모두|yening7|liyen6|yening2|mutang|chubereup|mutoong)/gi;
 const CAN_DRAG = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
@@ -652,7 +721,7 @@ function renderHome() {
     try { dateEl.textContent = dayFmt.format(new Date()); } catch { dateEl.textContent = joToday(); }
   }
   const headline = $('#homeHeadline');
-  if (headline) headline.textContent = b?.headline || '오늘도 셋이 챙기고 있어요';
+  if (headline) headline.textContent = b?.headline || '오늘도 여섯이 챙기고 있어요';
   const updated = $('#homeUpdated');
   if (updated) {
     updated.textContent = b?.updated_at
@@ -1183,6 +1252,7 @@ function renderAgents() {
     const d = displayState(a);
     const st = stateOf(a);
     const u = usageOf(a.id);
+    const role = roleOf(a);
     const zone = ZONE[d.zone] || ZONE.command;
     const last = d.last ? `${fmtRel(d.last)} · ${zone.label}` : '아직 활동이 없어요';
     return `<article class="agent-card" id="agent-${a.id}">
@@ -1193,10 +1263,11 @@ function renderAgents() {
       </div>
       <p class="note">${esc(st.note || (d.key === 'idle' ? '대기 중' : d.label))}${d.stale ? ' <span class="muted">· 15분 무활동</span>' : ''}</p>
       <dl class="kv">
-        <div><dt>담당 영역</dt><dd>${esc(a.area || '—')}</dd></div>
+        <div><dt>담당 영역</dt><dd>${esc(role.title)}</dd></div>
         <div><dt>최근 활동</dt><dd>${esc(last)}</dd></div>
         <div><dt>오늘</dt><dd>응답 ${u.replies}회 · 작업 ${u.tasks}건</dd></div>
       </dl>
+      ${role.items.length ? `<ul class="role-list">${role.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <div class="agent-actions"><button class="btn sm" type="button" data-agent-sheet="${a.id}">상세·상태 바꾸기</button></div>
     </article>`;
   }).join('') || '<div class="placeholder">비서 정보가 없습니다.</div>';
@@ -1306,14 +1377,16 @@ function agentSheet(agent) {
   const d = displayState(agent);
   const st = stateOf(agent);
   const u = usageOf(agent.id);
+  const role = roleOf(agent);
   openSheet(agent.name, `
     <div class="row" style="margin-bottom:10px">
       <div style="display:flex;align-items:center;gap:9px">
         ${av(agent)}
-        <div><b style="font-size:13px">${esc(agent.name)}</b><div class="muted" style="font-size:11px">${esc(agent.handle || '')} · ${esc(agent.area || '')}</div></div>
+        <div><b style="font-size:13px">${esc(agent.name)}</b><div class="muted" style="font-size:11px">${esc(agent.handle || '')} · ${esc(role.title)}</div></div>
       </div>
       <span class="status ${d.key}"><i class="dot ${d.dot}"></i>${esc(d.label)}</span>
     </div>
+    ${role.items.length ? `<p class="row-label">업무 분장</p><ul class="role-list sheet-role">${role.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     <dl class="kv" style="border-top:0;padding-top:0">
       <div><dt>지금 위치</dt><dd>${esc((ZONE[d.zone] || ZONE.command).label)}</dd></div>
       <div><dt>최근 활동</dt><dd>${esc(st.last_activity_at ? `${fmtRel(st.last_activity_at)} (${fmtClock(st.last_activity_at)})` : '기록 없음')}</dd></div>
