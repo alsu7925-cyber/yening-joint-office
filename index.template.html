@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>🏢 3인 비서실</title>
-<meta name="description" content="예닝·리옌·예닝222 대표님과 피콜로·피콜투·피콜쓰리·뮤탱이 함께 쓰는 합동 비서실">
+<meta name="description" content="예닝·리옌·예닝222 대표님과 피콜로·피콜투·피콜쓰리·뮤탱·츄베릅이 함께 쓰는 합동 비서실">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -20,7 +20,10 @@
         <div class="who"><span class="dot ok"></span>대표님 3인 전용</div>
       </div>
     </div>
-    <span class="conn" id="connPill"><i class="dot" id="connDot"></i><span id="connText">연결 확인 중</span></span>
+    <div class="head-right">
+      <a class="drive" href="https://drive.google.com/drive/folders/1vSmIW3sY27MHESbJuz-qv0t54MJr1YHm" target="_blank" rel="noopener" title="구글 드라이브 피콜로통로 열기">📁 <span>피콜로통로</span></a>
+      <span class="conn" id="connPill"><i class="dot" id="connDot"></i><span id="connText">연결 확인 중</span></span>
+    </div>
   </header>
 
   <nav class="tabs" id="tabs" aria-label="비서실 탭">
@@ -155,11 +158,14 @@
         <p class="row-label">발신</p>
         <div class="chip-row" id="senders"></div>
         <div class="chip-row" id="mentions" style="margin-top:6px"></div>
+        <div class="file-tray" id="fileTray" hidden></div>
         <div class="input-row">
+          <button class="attach" id="fileBtn" type="button" aria-label="파일 첨부" title="파일 첨부 (최대 20MB·5개)">📎</button>
+          <input type="file" id="fileInput" multiple hidden>
           <textarea id="msgInput" rows="1" placeholder="@피콜투 에게 물어보기" aria-label="메시지 입력"></textarea>
           <button class="send" id="sendBtn" type="button">보내기</button>
         </div>
-        <p class="hint">Enter 전송 · Shift+Enter 줄바꿈 · 멘션된 비서만 답해요</p>
+        <p class="hint">Enter 전송 · Shift+Enter 줄바꿈 · 📎 파일 첨부 · 멘션된 비서만 답해요</p>
       </div>
     </section>
 

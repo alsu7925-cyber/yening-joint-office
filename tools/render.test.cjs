@@ -26,18 +26,21 @@ const db = {
     { id: 5, room_id: 1, name: '피콜투', handle: '@liyen6', slug: 'pickoltwo', kind: 'agent', is_admin: false, area: '통계 엑셀 · 어제 글 순위 추적 · 저녁 브리핑 · 댓글 답글', sort_order: 11 },
     { id: 6, room_id: 1, name: '피콜쓰리', handle: '@yening2', slug: 'pickolthree', kind: 'agent', is_admin: false, area: '쇼핑커넥트 추천 · 사진·인스타 수집 · 픽모아 원고 · 키워드 레이더', sort_order: 12 },
     { id: 7, room_id: 1, name: '뮤탱', handle: '@mutang', slug: 'mutang', kind: 'agent', is_admin: false, area: '영상 제작 · 네이버 로그인 보조', sort_order: 13 },
+    { id: 8, room_id: 1, name: '츄베릅', handle: '@chubereup', slug: 'chubereup', kind: 'agent', is_admin: false, area: '매일 07:00 자료(file.csv) 수집', sort_order: 14 },
   ],
   jo_agent_state: [
     { member_id: 4, status: 'working', zone: 'command', note: '픽모아 원고 정리 중', last_activity_at: iso(2 * 60000), updated_at: iso(2 * 60000) },
     { member_id: 5, status: 'idle', zone: 'meeting', note: '대기 중', last_activity_at: iso(40 * 60000), updated_at: iso(40 * 60000) },
     { member_id: 6, status: 'limit', zone: 'lounge', note: '일일 한도 마감', last_activity_at: iso(3 * 3600e3), updated_at: iso(3 * 3600e3) },
     { member_id: 7, status: 'idle', zone: 'work', note: '영상·네이버 담당으로 합류 · 대기 중', last_activity_at: null, updated_at: iso(600e3) },
+    { member_id: 8, status: 'idle', zone: 'work', note: '자료 담당으로 합류 · 대기 중', last_activity_at: iso(9 * 60000), updated_at: iso(9 * 60000) },
   ],
   jo_usage_daily: [
     { member_id: 4, day: today(), replies: 12, tasks: 4, limit_hit: false },
     { member_id: 5, day: today(), replies: 31, tasks: 2, limit_hit: false },
     { member_id: 6, day: today(), replies: 8, tasks: 1, limit_hit: true },
     { member_id: 7, day: today(), replies: 0, tasks: 0, limit_hit: false },
+    { member_id: 8, day: today(), replies: 2, tasks: 0, limit_hit: false },
   ],
   jo_tasks: [
     { id: 1, room_id: 1, owner_id: 4, title: '아침 이슈 키워드 (노션 업로드)', detail: '07:40 · 노션 업로드까지', status: '완료', due_time: '07:40:00', sort_order: 10, source_message_id: 1, completed_at: iso(3600e3), created_at: iso(86400e3), updated_at: iso(3600e3) },
@@ -61,6 +64,7 @@ const db = {
     { id: 6, room_id: 1, member_id: 1, body: '@all 저녁 브리핑 시간 22시로 맞춰 주세요', kind: 'chat', zone: 'command', reply_to: null, created_at: iso(1200e3) },
     { id: 7, room_id: 1, member_id: 5, body: '네, 22시로 맞추겠습니다.', kind: 'chat', zone: 'command', reply_to: 6, created_at: iso(1100e3) },
     { id: 8, room_id: 1, member_id: 3, body: '이번 주 공지: 12/1부터 순위 추적은 09:00입니다.', kind: 'notice', zone: 'meeting', reply_to: null, created_at: iso(600e3) },
+    { id: 9, room_id: 1, member_id: 5, body: '정산 파일 올립니다\n[[jo-file:jo/20261214/test.csv|test.csv|text/csv|1234]]', kind: 'chat', zone: 'command', reply_to: null, created_at: iso(300e3) },
   ],
   jo_mentions: [
     { id: 1, message_id: 1, member_id: 4, state: 'answered' },
@@ -176,6 +180,12 @@ function makeClient() {
       return ch;
     },
     removeChannel: () => {},
+    storage: {
+      from: () => ({
+        upload: async (path) => ({ data: { path }, error: null }),
+        createSignedUrl: async (path) => ({ data: { signedUrl: `https://files.test/${path}?token=fake` }, error: null }),
+      }),
+    },
   };
 }
 
@@ -240,13 +250,13 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   check('히어로 일러스트', /assets\/home-hero\.jpg$/.test(window.document.querySelector('#panel-home .hero img').getAttribute('src')));
   check('히어로 헤드라인·갱신 시각', text('#homeHeadline') === briefing.headline && text('#homeUpdated').includes('2026-12-01 06:45'),
     `${text('#homeHeadline')} / ${text('#homeUpdated')}`);
-  check('요약 숫자 3개(할 일 4 · 일정 4 · 비서 3/4)', text('#statTasks') === '4' && text('#statSchedule') === '4' && text('#statAgents') === '3/4',
+  check('요약 숫자 3개(할 일 4 · 일정 4 · 비서 4/5)', text('#statTasks') === '4' && text('#statSchedule') === '4' && text('#statAgents') === '4/5',
     `${text('#statTasks')}/${text('#statSchedule')}/${text('#statAgents')}`);
   check('일정 리스트 4건 + 오늘 표시', all('#homeScheduleList .sched').length === 4 && all('#homeScheduleList .sched.today').length === 1,
     `${all('#homeScheduleList .sched').length}/${all('#homeScheduleList .sched.today').length}`);
   check('일정 날짜 배지·상태 배지', text('#homeScheduleList').includes('12/02') && text('#homeScheduleList').includes('예약발행'),
     text('#homeScheduleList').slice(0, 70));
-  check('비서별 카드 4장 + 캐릭터 아바타', all('#homeAgents .home-agent').length === 4 && all('#homeAgents .av-pic').length === 4,
+  check('비서별 카드 5장 + 캐릭터 아바타', all('#homeAgents .home-agent').length === 5 && all('#homeAgents .av-pic').length === 5,
     `${all('#homeAgents .home-agent').length}/${all('#homeAgents .av-pic').length}`);
   check('비서 카드에 실시간 상태 + 작업실 할 일 + 오늘 챙김', text('#homeAgents').includes('작업중')
     && text('#homeAgents').includes('오피스 스냅샷') && text('#homeAgents').includes('테스트 체험단 회신 확인'),
@@ -271,19 +281,24 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   await wait(30);
 
   // 오피스맵
+  check('피콜로통로 드라이브 바로가기', /drive\.google\.com\/drive\/folders\/1vSmIW3sY27MHESbJuz-qv0t54MJr1YHm/.test(window.document.querySelector('header a.drive')?.getAttribute('href') || '')
+    && window.document.querySelector('header a.drive').getAttribute('target') === '_blank');
+  check('츄베릅 아바타·멘션 칩', !!window.document.querySelector('#mentions [data-mention="@츄베릅"]')
+    && all('#agentCards').length >= 0 && window.document.querySelector('#agentCards').textContent.includes('츄베릅'));
+  check('파일 첨부 버튼·입력', !!window.document.querySelector('#fileBtn') && !!window.document.querySelector('#fileInput[type=file]'));
   check('뮤탱 아바타 이미지 연결', all('#mapChips .av-pic').some((el) => (el.getAttribute('style') || '').includes('mutaeng_character.png')),
     all('#mapChips .av-pic').map((el) => el.getAttribute('style')).join(' | ').slice(0, 120));
   check('뮤탱 이름·담당 영역 노출', text('#agentCards').includes('뮤탱') && text('#agentCards').includes('영상 제작'));
   check('멘션 칩 @뮤탱', !!window.document.querySelector('#mentions [data-mention="@뮤탱"]'));
-  check('오피스맵 요약 문구', text('#mapSummary') === '대표님, 비서 4명 중 2명이 대기 중이에요', text('#mapSummary'));
+  check('오피스맵 요약 문구', text('#mapSummary') === '대표님, 비서 5명 중 3명이 대기 중이에요', text('#mapSummary'));
   check('구역 범례 4개(라운지 포함)', all('#mapLegend span').length === 4 && text('#mapLegend').includes('라운지'), `${all('#mapLegend span').length}`);
-  check('방 가동·ON 인원', text('#roomsCount') === '4개 방 가동' && text('#onlineCount') === '3명', `${text('#roomsCount')} / ${text('#onlineCount')}`);
-  check('핀 4개 + 비서 칩 4개', all('#mapChips .pin').length === 4 && all('#mapChips .achip').length === 4, `${all('#mapChips .pin').length}/${all('#mapChips .achip').length}`);
+  check('방 가동·ON 인원', text('#roomsCount') === '4개 방 가동' && text('#onlineCount') === '4명', `${text('#roomsCount')} / ${text('#onlineCount')}`);
+  check('핀 4개 + 비서 칩 5개', all('#mapChips .pin').length === 4 && all('#mapChips .achip').length === 5, `${all('#mapChips .pin').length}/${all('#mapChips .achip').length}`);
   check('라운지 핀·도면 방', all('#mapChips .pin[data-zone="lounge"]').length === 1
     && all('#mapWrap .plan .room[data-zone="lounge"]').length === 1);
   check('라운지에 있는 비서가 라운지 핀에 표시', text('#mapChips .pin[data-zone="lounge"]').includes('피콜쓰리'), text('#mapChips .pin[data-zone="lounge"]'));
   const mapAv = all('#mapChips .av-pic').map((el) => el.getAttribute('style')).join(' ');
-  check('오피스맵 캐릭터 아바타 4종', all('#mapChips .av-pic').length === 4
+  check('오피스맵 캐릭터 아바타 5종', all('#mapChips .av-pic').length === 5
     && /piccolo_character/.test(mapAv) && /pickoltwo_character/.test(mapAv) && /pickolthree_character/.test(mapAv), `${all('#mapChips .av-pic').length}`);
   check('기본 모드 표시', window.document.querySelector('#mapWrap').dataset.mode === 'basic');
   window.document.querySelector('[data-mapmode="clay"]').click();
@@ -305,7 +320,7 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   // 회의실
   window.document.querySelector('.tab[data-panel="meeting"]').click();
   check('회의실 탭 활성', window.document.querySelector('#panel-meeting').classList.contains('active'));
-  check('말풍선 6 + 시스템 1 + 공지 1', all('#msgList .msg').length === 6 && all('#msgList .sys').length === 1 && all('#msgList .notice').length === 1,
+  check('말풍선 7 + 시스템 1 + 공지 1', all('#msgList .msg').length === 7 && all('#msgList .sys').length === 1 && all('#msgList .notice').length === 1,
     `${all('#msgList .msg').length}/${all('#msgList .sys').length}/${all('#msgList .notice').length}`);
   check('기본 발신자 = 예닝 대표님', window.document.querySelector('#senders .chip.active')?.dataset.sender === '1',
     `${window.document.querySelector('#senders .chip.active')?.dataset.sender} / ${text('#senders .chip.active')}`);
@@ -317,15 +332,20 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   await wait(60);
   check('인라인 멘션 토큰', all('#msgList .mt').length >= 2, `${all('#msgList .mt').length}`);
   check('답장 인용 표시', all('#msgList .reply-quote').length === 2, `${all('#msgList .reply-quote').length}`);
-  check('발신자 칩 7개', all('#senders .chip').length === 7);
-  check('멘션 칩 5개', all('#mentions [data-mention]').length === 5, `${all('#mentions [data-mention]').length}`);
+  check('발신자 칩 8개', all('#senders .chip').length === 8);
+  check('멘션 칩 6개', all('#mentions [data-mention]').length === 6, `${all('#mentions [data-mention]').length}`);
   check('회의실 상태줄', text('#meetingStatus').includes('회의실') && text('#meetingStatus').includes('ON 3명'), text('#meetingStatus'));
-  check('회의실 캐릭터 아바타', all('#msgList .avatar.av-pic').length === 4, `${all('#msgList .avatar.av-pic').length}`);
-  check('발신자 칩 캐릭터 아바타 4개', all('#senders .av-pic').length === 4, `${all('#senders .av-pic').length}`);
+  check('회의실 캐릭터 아바타', all('#msgList .avatar.av-pic').length === 5, `${all('#msgList .avatar.av-pic').length}`);
+  check('발신자 칩 캐릭터 아바타 5개', all('#senders .av-pic').length === 5, `${all('#senders .av-pic').length}`);
   check('방 선택 칩 4개', all('#mRooms [data-mroom]').length === 4, `${all('#mRooms [data-mroom]').length}`);
   check('방 칩 기본 = 전체', window.document.querySelector('#mRooms [data-mroom="all"]').classList.contains('active'));
-  check('전체 보기에서 방 배지 표시', all('#msgList .zone-badge').length === 6, `${all('#msgList .zone-badge').length}`);
+  check('전체 보기에서 방 배지 표시', all('#msgList .zone-badge').length === 7, `${all('#msgList .zone-badge').length}`);
   check('전체 보기에서 보내는 방 = 대회의실', text('#sendRoom').includes('대회의실'), text('#sendRoom'));
+  await wait(150);
+  check('첨부 카드 렌더링', all('#msgList .file[data-file-path]').length === 1 && text('#msgList .file .fmeta').includes('test.csv'),
+    text('#msgList .file .fmeta'));
+  check('본문에 마커가 남지 않음', !text('#msgList').includes('[[jo-file:'));
+  check('첨부 서명 URL 연결', (window.document.querySelector('#msgList .file')?.getAttribute('href') || '').includes('files.test/jo/'));
 
   // 멘션 삽입
   const ta = window.document.querySelector('#msgInput');
@@ -338,9 +358,28 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   ta.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   await wait(400);
   const lastMsg = all('#msgList .msg').pop();
-  check('메시지 전송 → 말풍선 추가', all('#msgList .msg').length === 7, `${all('#msgList .msg').length}`);
+  check('메시지 전송 → 말풍선 추가', all('#msgList .msg').length === 8, `${all('#msgList .msg').length}`);
   check('전송한 메시지가 내 쪽', lastMsg?.classList.contains('mine'));
   check('입력창 비워짐', ta.value === '');
+
+  // 파일 첨부 → 업로드 후 마커가 붙은 메시지
+  const fileInput = window.document.querySelector('#fileInput');
+  const pickedFile = new window.File(['a,b\n1,2'], 'test2.csv', { type: 'text/csv' });
+  Object.defineProperty(fileInput, 'files', { value: [pickedFile], configurable: true });
+  fileInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await wait(60);
+  check('고른 파일이 트레이에 표시', all('#fileTray .fpick').length === 1 && text('#fileTray').includes('test2.csv'),
+    text('#fileTray'));
+  ta.value = '파일 보냅니다';
+  window.document.querySelector('#sendBtn').click();
+  await wait(400);
+  const sent = db.jo_messages[db.jo_messages.length - 1];
+  check('첨부 메시지에 파일 마커 저장', /\[\[jo-file:jo\/\d{8}\/[^|]+\|test2\.csv\|text\/csv\|\d+\]\]/.test(sent.body),
+    sent.body);
+  check('보낸 뒤 트레이 비움', all('#fileTray .fpick').length === 0);
+  await wait(150);
+  check('보낸 첨부가 말풍선에 보임', text('#msgList').includes('test2.csv') && all('#msgList .file[data-file-path]').length === 2,
+    `${all('#msgList .file[data-file-path]').length}`);
 
   // 필터
   window.document.querySelector('[data-mfilter="agent:6"]').click();
@@ -359,7 +398,7 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
 
   window.document.querySelector('[data-mroom="command"]').click();
   await wait(60);
-  check('지휘실 방 필터', all('#msgList .msg').length === 3, `${all('#msgList .msg').length}`);
+  check('지휘실 방 필터', all('#msgList .msg').length === 4, `${all('#msgList .msg').length}`);
   ta.value = '지휘실에 남기는 보고';
   ta.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   await wait(400);
@@ -407,8 +446,8 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
 
   // 비서현황
   window.document.querySelector('.tab[data-panel="agents"]').click();
-  check('비서현황 카드 4개', all('#agentCards .agent-card').length === 4);
-  check('비서현황 캐릭터 아바타 4개', all('#agentCards .av-pic').length === 4, `${all('#agentCards .av-pic').length}`);
+  check('비서현황 카드 5개', all('#agentCards .agent-card').length === 5);
+  check('비서현황 캐릭터 아바타 5개', all('#agentCards .av-pic').length === 5, `${all('#agentCards .av-pic').length}`);
   check('라운지 위치 표기', text('#agentCards').includes('라운지'), text('#agentCards').slice(0, 80));
   check('담당 영역 노출', text('#agentCards').includes('키워드 레이더'));
   check('오늘 카운터', text('#agentCards').includes('응답 12회 · 작업 4건'));
@@ -416,7 +455,7 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   // AI한도
   window.document.querySelector('.tab[data-panel="quota"]').click();
   check('AI한도 고지 문구', text('#quotaNotice').includes('잔여 %는 피클 앱에서만 볼 수 있어요. 여기서는 상태와 오늘 횟수를 보여 드려요.'));
-  check('한도 행 4개', all('#quotaRows .quota-row').length === 4);
+  check('한도 행 5개', all('#quotaRows .quota-row').length === 5);
   check('한도소진 표시', text('#quotaRows').includes('한도소진'));
   check('주의 제안(31회)', text('#quotaRows').includes('주의 제안'));
   check('리셋 카운트다운', /시간|분/.test(text('#resetIn')), text('#resetIn'));
@@ -464,7 +503,7 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
     check('브리핑 없으면 일정 자리에 안내', !!w2.document.querySelector('#homeScheduleList .home-empty'),
       w2.document.querySelector('#homeScheduleList').textContent.trim().slice(0, 40));
     check('브리핑 없어도 실시간 숫자·비서 카드', /^\d+$/.test(w2.document.querySelector('#statTasks').textContent.trim())
-      && w2.document.querySelectorAll('#homeAgents .home-agent').length === 4,
+      && w2.document.querySelectorAll('#homeAgents .home-agent').length === 5,
     `${w2.document.querySelector('#statTasks').textContent} / ${w2.document.querySelectorAll('#homeAgents .home-agent').length}`);
     dom2.window.close();
   }

@@ -73,11 +73,20 @@ const CHARS = {
   pickoltwo:   { src: 'assets/pickoltwo_character.png',   size: '238%', x: '48.2%', y: '39.4%' },
   pickolthree: { src: 'assets/pickolthree_character.png', size: '238%', x: '48.2%', y: '19.6%' },
   mutang:      { src: 'assets/mutaeng_character.png',     size: '238%', x: '47%',   y: '30%' },
+  chubereup:   { src: 'assets/chubereup_character.png',   size: '238%', x: '46.5%', y: '24%' },
 };
 
-const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|뮤탱|all|전체|모두|yening7|liyen6|yening2|mutang)/gi;
+const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|뮤탱|츄베릅|all|전체|모두|yening7|liyen6|yening2|mutang|chubereup)/gi;
 const CAN_DRAG = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
-const NAME_RE = { yening7: '피콜로', liyen6: '피콜투', yening2: '피콜쓰리', mutang: '뮤탱' };
+const NAME_RE = { yening7: '피콜로', liyen6: '피콜투', yening2: '피콜쓰리', mutang: '뮤탱', chubereup: '츄베릅' };
+
+/* 파일 첨부 — Supabase Storage 비공개 버킷 + 메시지 본문 끝 마커
+   (테이블을 새로 만들지 않고 기존 jo_messages 한 줄에 첨부 정보를 담는다) */
+const FILE_BUCKET = 'jo-files';
+const FILE_MARK = /\[\[jo-file:([^|\]]+)\|([^|\]]*)\|([^|\]]*)\|(\d+)\]\]/g;
+const FILE_MAX_MB = 20;
+const FILE_MAX_COUNT = 5;
+const DRIVE_URL = 'https://drive.google.com/drive/folders/1vSmIW3sY27MHESbJuz-qv0t54MJr1YHm';
 
 const S = {
   client: null,
@@ -107,6 +116,8 @@ const S = {
   mapMode: 'basic',
   motion: true,
   replyTo: null,
+  picked: [],            // 전송 전에 고른 파일
+  fileUrls: new Map(),   // storage path → { url, exp }
   showOlderDone: false,
   editingMemo: null,
   expandedMemo: null,
@@ -828,8 +839,138 @@ function replyQuote(m) {
   const target = S.msgById.get(m.reply_to);
   if (!target) return '';
   const who = agentName(target.member_id);
-  const text = String(target.body || '').replace(/\s+/g, ' ').slice(0, 46);
-  return `<button class="reply-quote" type="button" data-jump="${target.id}">↳ ${esc(who)}: ${esc(text)}${String(target.body || '').length > 46 ? '…' : ''}</button>`;
+  const full = String(splitBody(target.body).text || '').replace(/\s+/g, ' ');
+  const text = full.slice(0, 46);
+  return `<button class="reply-quote" type="button" data-jump="${target.id}">↳ ${esc(who)}: ${esc(text)}${full.length > 46 ? '…' : ''}</button>`;
+}
+
+/* ── 파일 첨부(Storage) ─────────────────────────────────────────────── */
+
+/* 본문 끝 마커를 걷어내 본문과 첨부 목록으로 나눈다 */
+function splitBody(body) {
+  const raw = String(body || '');
+  const files = [];
+  for (const m of raw.matchAll(new RegExp(FILE_MARK.source, 'g'))) {
+    let name = m[2] || '';
+    try { name = decodeURIComponent(name); } catch { /* 그대로 */ }
+    files.push({ path: m[1], name: name || String(m[1]).split('/').pop(), type: m[3] || '', size: Number(m[4]) || 0 });
+  }
+  const text = raw.replace(new RegExp(FILE_MARK.source, 'g'), '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { text, files };
+}
+
+function fmtSize(n) {
+  const v = Number(n) || 0;
+  if (v >= 1048576) return `${(v / 1048576).toFixed(v >= 10485760 ? 0 : 1)}MB`;
+  if (v >= 1024) return `${Math.round(v / 1024)}KB`;
+  return `${v}B`;
+}
+
+function isImageFile(file) {
+  return /^image\//i.test(file.type || '') || /\.(png|jpe?g|gif|webp|avif|heic)$/i.test(file.name || '');
+}
+
+function fileIcon(file) {
+  if (isImageFile(file)) return '🖼';
+  if (/^video\//i.test(file.type || '')) return '🎬';
+  if (/^audio\//i.test(file.type || '')) return '🎧';
+  if (/pdf/i.test(file.type || '') || /\.pdf$/i.test(file.name || '')) return '📄';
+  if (/sheet|excel|csv/i.test(file.type || '') || /\.(xlsx?|csv)$/i.test(file.name || '')) return '📊';
+  if (/word|document|text/i.test(file.type || '') || /\.(docx?|txt|md|hwp|hwpx)$/i.test(file.name || '')) return '📝';
+  if (/zip|compressed/i.test(file.type || '') || /\.(zip|7z|tar|gz)$/i.test(file.name || '')) return '🗂';
+  return '📎';
+}
+
+function filesHtml(files) {
+  if (!files || !files.length) return '';
+  return `<div class="files">${files.map((f) => `
+    <a class="file" data-file-path="${esc(f.path)}" href="#" target="_blank" rel="noopener" download="${esc(f.name)}">
+      ${isImageFile(f) ? '<img class="fthumb" alt="" hidden>' : `<span class="ficon">${fileIcon(f)}</span>`}
+      <span class="fmeta"><b>${esc(f.name)}</b><small>${fmtSize(f.size)}${f.type ? ' · ' + esc(String(f.type).split('/').pop().toUpperCase().slice(0, 8)) : ''}</small></span>
+      <span class="fdown">열기·저장</span>
+    </a>`).join('')}</div>`;
+}
+
+/* 비공개 버킷이라 서명 URL을 그때그때 받아 둔다(6일 캐시) */
+async function signedFileUrl(path) {
+  const hit = S.fileUrls.get(path);
+  if (hit && hit.exp > Date.now() + 30000) return hit.url;
+  if (!S.client?.storage) throw new Error('storage 미연결');
+  const { data, error } = await S.client.storage.from(FILE_BUCKET).createSignedUrl(path, 6 * 24 * 3600);
+  if (error) throw error;
+  const url = data?.signedUrl || data?.signedURL;
+  if (!url) throw new Error('signed url 없음');
+  S.fileUrls.set(path, { url, exp: Date.now() + 6 * 24 * 3600e3 });
+  return url;
+}
+
+async function hydrateFiles(root) {
+  const scope = root && root.querySelectorAll ? root : document;
+  for (const el of [...scope.querySelectorAll('[data-file-path]')]) {
+    if (el.dataset.ready || el.dataset.loading) continue;
+    el.dataset.loading = '1';
+    try {
+      const url = await signedFileUrl(el.dataset.filePath);
+      el.href = url;
+      const img = el.querySelector('.fthumb');
+      if (img) { img.src = url; img.hidden = false; el.classList.add('pic'); }
+      el.dataset.ready = '1';
+    } catch (e) {
+      el.dataset.failed = '1';
+      const down = el.querySelector('.fdown');
+      if (down) down.textContent = '열 수 없음';
+    } finally {
+      delete el.dataset.loading;
+    }
+  }
+}
+
+function renderFileTray() {
+  const tray = $('#fileTray');
+  if (!tray) return;
+  tray.hidden = !S.picked.length;
+  tray.innerHTML = S.picked.map((f, i) => `
+    <span class="fpick">
+      <span class="fname">${fileIcon(f)} ${esc(f.name)}</span>
+      <small>${fmtSize(f.size)}</small>
+      <button type="button" data-file-remove="${i}" aria-label="첨부 취소">✕</button>
+    </span>`).join('');
+}
+
+function pickFiles(list) {
+  const incoming = [...(list || [])];
+  if (!incoming.length) return;
+  for (const f of incoming) {
+    if (S.picked.length >= FILE_MAX_COUNT) { toast(`첨부는 한 번에 ${FILE_MAX_COUNT}개까지예요.`); break; }
+    if (f.size > FILE_MAX_MB * 1048576) { toast(`${f.name} — ${FILE_MAX_MB}MB까지 올릴 수 있어요.`); continue; }
+    S.picked.push(f);
+  }
+  renderFileTray();
+}
+
+function filePathFor(file) {
+  const now = new Date();
+  const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+  const rand = (window.crypto?.randomUUID?.() || `${Date.now()}${Math.random().toString(16).slice(2)}`).replace(/-/g, '').slice(0, 12);
+  const safe = String(file.name || 'file').replace(/[\\/:*?"<>|\s]+/g, '_').slice(-60);
+  return `jo/${ymd}/${rand}-${safe}`;
+}
+
+function fileMarker(f) {
+  return `[[jo-file:${f.path}|${encodeURIComponent(f.name)}|${f.type || ''}|${f.size || 0}]]`;
+}
+
+async function uploadPicked() {
+  if (!S.client?.storage) throw new Error('storage 미연결');
+  const done = [];
+  for (const f of S.picked) {
+    const path = filePathFor(f);
+    const { error } = await S.client.storage.from(FILE_BUCKET)
+      .upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+    if (error) throw error;
+    done.push({ path, name: f.name, type: f.type, size: f.size });
+  }
+  return done;
 }
 
 function renderMeeting() {
@@ -884,29 +1025,32 @@ function renderMeeting() {
     if (m.kind === 'system') {
       const raw = String(m.body || '');
       const isLimit = raw.startsWith('limit_hit:');
-      const text = isLimit ? `${name} · ${raw.replace('limit_hit:', '').trim()}` : raw;
+      const text = isLimit ? `${name} · ${raw.replace('limit_hit:', '').trim()}` : splitBody(raw).text;
       html += `<div class="sys"><i class="dot ${isLimit ? 'off' : 'rose'}"></i><span>${esc(text)}</span><span class="muted">${fmtClock(m.created_at)}</span></div>`;
       continue;
     }
 
     if (m.kind === 'notice') {
-      html += `<div class="notice"><b>${esc(name)}</b> · ${fmtClock(m.created_at)}\n${esc(m.body)}</div>`;
+      html += `<div class="notice"><b>${esc(name)}</b> · ${fmtClock(m.created_at)}\n${esc(splitBody(m.body).text)}</div>`;
       continue;
     }
 
     const mentioned = !mine && mentionsMe(m);
+    const { text: bodyText, files } = splitBody(m.body);
     const zoneTag = S.meetingZone === 'all' ? `<span class="zone-badge">${esc(ZONE[m.zone]?.label || '대회의실')}</span>` : '';
     html += `<div class="msg ${mine ? 'mine' : ''} ${mentioned ? 'mentioned' : ''}" id="msg-${m.id}">
       ${av(member, 'avatar')}
       <div class="bwrap">
         <div class="meta"><b>${esc(name)}</b><span class="badge">${member?.kind === 'agent' ? '비서' : '대표'}</span>${zoneTag}<time>${fmtClock(m.created_at)}</time></div>
         ${replyQuote(m)}
-        <div class="bubble">${bodyHtml(m.body)}</div>
+        ${bodyText ? `<div class="bubble">${bodyHtml(bodyText)}</div>` : ''}
+        ${filesHtml(files)}
         <div class="msg-actions"><button type="button" data-reply="${m.id}">답장</button></div>
       </div>
     </div>`;
   }
   list.innerHTML = html;
+  hydrateFiles(list);
 
   const wantBottom = nearBottom || S.forceScroll;
   S.forceScroll = false;
@@ -1227,16 +1371,33 @@ async function sendMessage() {
   const ta = $('#msgInput');
   const body = ta.value.trim();
   const sender = senderMember();
-  if (!body) return;
+  const picked = S.picked.slice();
+  if (!body && !picked.length) return;
   if (!sender) { toast('발신자를 골라 주세요.'); return; }
   if (body.length > 4000) { toast('메시지는 4000자까지 보낼 수 있어요.'); return; }
   const btn = $('#sendBtn');
   btn.disabled = true;
   try {
+    let attached = [];
+    if (picked.length) {
+      btn.textContent = '올리는 중…';
+      try {
+        attached = await uploadPicked();
+      } catch (e) {
+        console.warn('upload', e);
+        const msg = String(e?.message || '');
+        toast(/bucket|not found|403|400|row-level|policy/i.test(msg)
+          ? `파일 저장소(${FILE_BUCKET})가 아직 없어요. 대표님이 버킷을 만들어 주시면 바로 올라가요.`
+          : (msg || '파일을 올리지 못했어요.'));
+        return;
+      }
+    }
+    const full = [body, ...attached.map(fileMarker)].filter(Boolean).join('\n');
+    if (full.length > 4000) { toast('첨부 정보를 포함해 4000자를 넘었어요. 내용을 짧게 줄여 주세요.'); return; }
     await q(S.client.from('jo_messages').insert({
       room_id: S.room.id,
       member_id: sender.id,
-      body,
+      body: full,
       kind: 'chat',
       zone: sendZone(),
       reply_to: S.replyTo || null,
@@ -1244,6 +1405,8 @@ async function sendMessage() {
     ta.value = '';
     autoGrow(ta);
     S.replyTo = null;
+    S.picked = [];
+    renderFileTray();
     S.forceScroll = true;
     renderReplyBar();
     await pullNewMessages();
@@ -1254,6 +1417,7 @@ async function sendMessage() {
     toast(e?.message || '메시지를 보내지 못했어요.');
   } finally {
     btn.disabled = false;
+    btn.textContent = '보내기';
   }
 }
 
@@ -1623,6 +1787,20 @@ function bindEvents() {
 
     if (t.closest('#sendBtn')) { sendMessage(); return; }
 
+    if (t.closest('#fileBtn')) { $('#fileInput')?.click(); return; }
+    const fileRemove = t.closest('[data-file-remove]');
+    if (fileRemove) {
+      S.picked.splice(Number(fileRemove.dataset.fileRemove), 1);
+      renderFileTray();
+      return;
+    }
+    const fileLink = t.closest('[data-file-path]');
+    if (fileLink && fileLink.dataset.ready !== '1') {
+      e.preventDefault();
+      hydrateFiles(fileLink.closest('.files') || document);
+      return;
+    }
+
     const reply = t.closest('[data-reply]');
     if (reply) {
       const targetId = Number(reply.dataset.reply);
@@ -1726,6 +1904,15 @@ function bindEvents() {
     }
   });
   $('#msgInput').addEventListener('input', (e) => autoGrow(e.target));
+
+  // 파일 첨부
+  const fileInput = $('#fileInput');
+  if (fileInput) {
+    fileInput.addEventListener('change', (e) => {
+      pickFiles(e.target.files);
+      e.target.value = '';
+    });
+  }
 
   // 메모 입력(Enter 저장)
   $('#memoInput').addEventListener('keydown', (e) => {
