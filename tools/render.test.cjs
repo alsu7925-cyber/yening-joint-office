@@ -24,8 +24,8 @@ const db = {
     { id: 3, room_id: 1, name: '예닝222 대표님', handle: '@yening2', slug: null, kind: 'human', is_admin: true, area: '피콜쓰리 측 대표', sort_order: 3 },
     { id: 4, room_id: 1, name: '피콜로', handle: '@yening7', slug: 'piccolo', kind: 'agent', is_admin: false, area: '메인 비서 · 총괄 — 티스토리 3곳 이미지·검수·예약발행(14:30·15:30·19:05) · 체험단·노션 · 예브 챌린지·나니비니 · 07:00 브리핑 → 07:15 키워드 취합 → 07:40 노션 8곳 · 08:05 정산 · 09:00 스냅샷 · 23:40 최종 브리핑', sort_order: 10 },
     { id: 5, room_id: 1, name: '피콜투', handle: '@liyen6', slug: 'pickoltwo', kind: 'agent', is_admin: false, area: '네이버 블로그 원고·소통 보조 — 매일 아침 청약·지역개발 글감 브리핑 (07:25) · 마감 통계 · 수익 연동', sort_order: 11 },
-    { id: 6, room_id: 1, name: '피콜쓰리', handle: '@yening2', slug: 'pickolthree', kind: 'agent', is_admin: false, area: '이슈 키워드 · 티스토리 원고 · 검수 보조 — 07:15 이슈 키워드 수집·전달 · 티스토리 3곳 원고 작성(13:30·14:30·18:00 전 전달) · 나니비니 검수 보조', sort_order: 12 },
-    { id: 7, room_id: 1, name: '뮤탱', handle: '@mutang', slug: 'mutang', kind: 'agent', is_admin: false, area: '블로그 3곳 통계 · 클립 영상 — 예지브러리·픽모아·세이브데스크 통계 · 07:15 키워드 합류 · 08:00 어제 확정 실적 · 23:30 당일 통계 · 클립(숏폼) 영상 제작 · 쇼커 고수수료 확인 · 블로그별 링크 발급 · PC 크롬 보조', sort_order: 13 },
+    { id: 6, room_id: 1, name: '피콜쓰리', handle: '@yening2', slug: 'pickolthree', kind: 'agent', is_admin: false, area: '티스토리 원고 전담 · KBO FA · 나니비니 — 티스토리 3곳(펫·플랜트·픽모아) 원고 작성 → 13:30·14:30·18:00 발행 전 비서방 전달 · 매 15분 KBO FA 미계약 선수 실시간 감시(스포브리핑 속보) · 매시 20분 나니비니 통합 상태 확인', sort_order: 12 },
+    { id: 7, room_id: 1, name: '뮤탱', handle: '@mutang', slug: 'mutang', kind: 'agent', is_admin: false, area: '블로그 3곳 통계 · 클립 영상 — 예지브러리·픽모아·세이브데스크 통계 · 07:15 아침 키워드(예지브러리·픽모아·세이브데스크 + 긴급 이슈 · 중복 검수 먼저) · 08:00 어제 확정 실적 · 23:30 당일 통계 · 클립(숏폼) 영상 제작 · 쇼커 고수수료 확인 · 블로그별 링크 발급 · PC 크롬 보조', sort_order: 13 },
     { id: 8, room_id: 1, name: '츄베릅', handle: '@chubereup', slug: 'chubereup', kind: 'agent', is_admin: false, area: '자료 담당 — 매일 07:00 전날 글 목록 file.csv 생성 · 드라이브 · 비서실 업로드', sort_order: 14 },
     { id: 9, room_id: 1, name: '뮤퉁', handle: '@mutoong', slug: 'mutoong', kind: 'agent', is_admin: false, area: '서브 3곳 통계 담당 — 워드데스크·내몸데스크·스포브리핑 통계 확인·수집 · 23:30 당일 통계 업로드 · 블로그·크리에이터 어드바이저 통계만 열람', sort_order: 15 },
   ],
@@ -298,10 +298,14 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   check('뮤탱·뮤퉁 카드에 댓글 확인 3회', text('#agent-7').includes('09:00·16:00·22:00') && text('#agent-9').includes('09:00·16:00·22:00'));
   check('피콜쓰리는 쇼커에서 빠짐', !!window.document.querySelector('#agent-6') && !text('#agent-6').includes('쇼커'), text('#agent-6').slice(0, 90));
   check('피콜쓰리 카드에 티스토리 3곳 원고 작성(13:30·14:30·18:00 전)', text('#agent-6').includes('티스토리 3곳(펫·플랜트·픽모아) 원고 작성')
-    && text('#agent-6').includes('13:30·14:30·18:00 전 전달'), text('#agent-6').slice(0, 120));
+    && text('#agent-6').includes('13:30·14:30·18:00 발행 전 비서방 전달'), text('#agent-6').slice(0, 120));
+  check('피콜쓰리 카드에 07:15 키워드 없음', !!window.document.querySelector('#agent-6') && !text('#agent-6').includes('키워드'), text('#agent-6').slice(0, 120));
+  check('피콜쓰리 카드에 매 15분 KBO FA · 매시 20분 나니비니', text('#agent-6').includes('매 15분 KBO FA')
+    && text('#agent-6').includes('매시 20분 나니비니'), text('#agent-6').slice(0, 140));
   check('피콜로 카드에 티스토리 이미지·검수·예약발행', text('#agent-4').includes('이미지·검수·예약발행')
     && text('#agent-4').includes('14:30·15:30·19:05'), text('#agent-4').slice(0, 120));
-  check('뮤탱 카드에 07:15 키워드 합류 · 23:30 통계', text('#agent-7').includes('07:15 아침 키워드 추출 합류')
+  check('뮤탱 카드에 07:15 키워드(예지·픽모아·세데 + 긴급 이슈) · 23:30 통계', text('#agent-7').includes('07:15 아침 키워드')
+    && text('#agent-7').includes('예지브러리·픽모아·세이브데스크 + 긴급 이슈')
     && text('#agent-7').includes('23:30 예지브러리·픽모아·세이브데스크 당일 통계'), text('#agent-7').slice(0, 140));
   check('멘션 칩 @뮤탱', !!window.document.querySelector('#mentions [data-mention="@뮤탱"]'));
   check('오피스맵 요약 문구', text('#mapSummary') === '대표님, 비서 6명 중 4명이 대기 중이에요', text('#mapSummary'));
@@ -465,15 +469,20 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   window.document.querySelector('.tab[data-panel="agents"]').click();
   check('비서현황 카드 6개', all('#agentCards .agent-card').length === 6);
   check('브랜드명 = 내 꼬붕들 ❤️', text('header .brand h1') === '내 꼬붕들 ❤️', text('header .brand h1'));
-  check('정기 시간표 15줄', all('#timetable li').length === 15, `${all('#timetable li').length}`);
+  check('정기 시간표 16줄', all('#timetable li').length === 16, `${all('#timetable li').length}`);
   check('시간표에 07:05·07:15·08:00·23:30·23:40', ['07:05', '07:15', '08:00', '23:30', '23:40'].every((t) => text('#timetable').includes(t)), text('#timetable').slice(0, 60));
   check('시간표에 댓글 확인 3회(09:00·16:00·22:00)', ['미답변 댓글 확인 하루 3번', '16:00', '22:00'].every((t) => text('#timetable').includes(t)), text('#timetable').slice(0, 60));
   check('시간표 07:05에 메인 유입 트렌드 1~20위', text('#timetable').includes('네이버 메인 유입 트렌드 1~20위'));
   const timetableRow = (time) => (all('#timetable li').map((el) => el.textContent.replace(/\s+/g, ' ').trim())
     .find((s) => s.startsWith(time)) || '');
-  check('시간표 07:15 키워드 4분할 — 뮤탱 합류·중복건 검수·전날 TOP 20·홈판 제목 예시',
-    ['뮤탱', '피콜쓰리', '뮤퉁', '피콜로', 'file.csv', '중복건 검수', '전날 TOP 20', '홈판 스타일 추천 제목']
-      .every((t) => timetableRow('07:15').includes(t)), timetableRow('07:15').slice(0, 160));
+  check('시간표 07:15 키워드 3분할 — 피콜쓰리 제외 · 뮤탱·뮤퉁·피콜로',
+    ['뮤탱', '뮤퉁', '피콜로', 'file.csv', '중복건 검수', '전날 TOP 20', '홈판 스타일 추천 제목']
+      .every((t) => timetableRow('07:15').includes(t))
+    && (all('#timetable li').find((el) => el.textContent.trim().startsWith('07:15'))?.querySelector('.who')?.textContent || '') === '뮤탱 · 뮤퉁 · 피콜로',
+  timetableRow('07:15').slice(0, 160));
+  check('시간표 상시 줄 — 피콜쓰리 KBO FA·나니비니',
+    timetableRow('상시').includes('피콜쓰리') && timetableRow('상시').includes('매 15분 KBO FA')
+    && timetableRow('상시').includes('매시 20분 나니비니'), timetableRow('상시').slice(0, 120));
   check('시간표 23:30 뮤탱·뮤퉁 6곳 마감 · 23:40 피콜로 최종',
     timetableRow('23:30').includes('뮤탱') && timetableRow('23:30').includes('6곳 당일 통계')
     && timetableRow('23:40').includes('피콜로') && timetableRow('23:40').includes('최종 브리핑')
@@ -484,7 +493,7 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
     && timetableRow('13:30').includes('원고 작성'), timetableRow('13:30').slice(0, 120));
   check('비서현황 캐릭터 아바타 6개', all('#agentCards .av-pic').length === 6, `${all('#agentCards .av-pic').length}`);
   check('라운지 위치 표기', text('#agentCards').includes('라운지'), text('#agentCards').slice(0, 80));
-  check('담당 영역 노출', text('#agentCards').includes('이슈 키워드') && all('#agentCards .role-list').length === 6,
+  check('담당 영역 노출', text('#agentCards').includes('티스토리 원고 전담') && all('#agentCards .role-list').length === 6,
     `${all('#agentCards .role-list').length}개 목록 / ${all('#agentCards .role-list li').length}항목`);
   check('오늘 카운터', text('#agentCards').includes('응답 12회 · 작업 4건'));
 
