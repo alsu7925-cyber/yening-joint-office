@@ -146,6 +146,18 @@ function roleLine(member) {
   return r.items.length ? `${r.title} — ${r.items.join(' · ')}` : r.title;
 }
 
+/* 정기 확인·업로드 시간표 (2026-12-14 확정) — 비서현황 맨 위에 그대로 보여 준다 */
+const TIMETABLE = [
+  { time: '07:00', who: '츄베릅', what: '전날 글 목록 file.csv 업로드 (Cue AI)' },
+  { time: '07:15', who: '피콜쓰리 · 뮤퉁 · 피콜로', what: '키워드 3분할 수집 — 피콜쓰리: 예지·픽모아·세데 / 뮤퉁: 워드·내몸·스포 / 피콜로: 티스토리 3곳 + 전체 취합' },
+  { time: '07:25', who: '피콜투', what: '청약·지역개발 글감 브리핑 전달' },
+  { time: '07:40', who: '피콜로', what: '키워드 취합해 노션 8곳 업로드' },
+  { time: '08:00', who: '뮤탱', what: '어제 확정 애드포스트·쇼커 실적 수집·업로드 + 쇼커 후보·수수료 검수' },
+  { time: '08:05', who: '피콜로', what: '수익 정산' },
+  { time: '23:20', who: '뮤탱 · 뮤퉁', what: '당일 통계 수집·업로드 — 뮤탱: 애브·픽모아·세데 / 뮤퉁: 워드·내몸·스포' },
+  { time: '23:30', who: '피콜로', what: '최종 브리핑 · 오피스/장부 반영' },
+];
+
 const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|뮤탱|츄베릅|뮤퉁|all|전체|모두|yening7|liyen6|yening2|mutang|chubereup|mutoong)/gi;
 const CAN_DRAG = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
 const NAME_RE = { yening7: '피콜로', liyen6: '피콜투', yening2: '피콜쓰리', mutang: '뮤탱', chubereup: '츄베릅', mutoong: '뮤퉁' };
@@ -1245,8 +1257,16 @@ function renderBoard() {
 
 /* ── 렌더: 비서현황 ─────────────────────────────────────────────────────── */
 
+function renderTimetable() {
+  const wrap = $('#timetable');
+  if (!wrap) return;
+  wrap.innerHTML = `<div class="sec-head"><h2>정기 확인·시간표</h2><span class="muted">매일 · KST</span></div>
+    <ul>${TIMETABLE.map((t) => `<li><b>${esc(t.time)}</b><span class="who">${esc(t.who)}</span><span class="what">${esc(t.what)}</span></li>`).join('')}</ul>`;
+}
+
 function renderAgents() {
   if (!S.ready) return;
+  renderTimetable();
   const wrap = $('#agentCards');
   wrap.innerHTML = S.agents.map((a) => {
     const d = displayState(a);

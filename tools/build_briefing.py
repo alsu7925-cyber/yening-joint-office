@@ -181,11 +181,11 @@ def make_headline(rows, today):
     tomorrows = [x for x in rows if x["date"] == tomorrow]
     if todays:
         extra = f" 외 {len(todays) - 1}건" if len(todays) > 1 else ""
-        return f"오늘 {todays[0]['title']}{extra} — 셋이 챙기고 있어요"
+        return f"오늘 {todays[0]['title']}{extra} — 여섯이 챙기고 있어요"
     if tomorrows:
         extra = f" 외 {len(tomorrows) - 1}건" if len(tomorrows) > 1 else ""
         return f"오늘은 숨 고르는 날, 내일 {tomorrows[0]['title']}{extra} 준비돼 있어요"
-    return "오늘은 급한 마감이 없어요 — 셋이 뒤를 보고 있어요"
+    return "오늘은 급한 마감이 없어요 — 여섯이 뒤를 보고 있어요"
 
 
 def main():
