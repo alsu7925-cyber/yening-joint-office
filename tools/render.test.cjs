@@ -457,8 +457,8 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   window.document.querySelector('.tab[data-panel="agents"]').click();
   check('비서현황 카드 6개', all('#agentCards .agent-card').length === 6);
   check('브랜드명 = 내 꼬붕들 ❤️', text('header .brand h1') === '내 꼬붕들 ❤️', text('header .brand h1'));
-  check('정기 시간표 8줄', all('#timetable li').length === 8, `${all('#timetable li').length}`);
-  check('시간표에 07:15·08:00·23:20', ['07:15', '08:00', '23:20'].every((t) => text('#timetable').includes(t)), text('#timetable').slice(0, 60));
+  check('정기 시간표 9줄', all('#timetable li').length === 9, `${all('#timetable li').length}`);
+  check('시간표에 07:05·07:15·08:00·23:20', ['07:05', '07:15', '08:00', '23:20'].every((t) => text('#timetable').includes(t)), text('#timetable').slice(0, 60));
   check('비서현황 캐릭터 아바타 6개', all('#agentCards .av-pic').length === 6, `${all('#agentCards .av-pic').length}`);
   check('라운지 위치 표기', text('#agentCards').includes('라운지'), text('#agentCards').slice(0, 80));
   check('담당 영역 노출', text('#agentCards').includes('이슈 키워드') && all('#agentCards .role-list').length === 6,
