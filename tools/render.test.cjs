@@ -370,6 +370,56 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   check('본문에 마커가 남지 않음', !text('#msgList').includes('[[jo-file:'));
   check('첨부 서명 URL 연결', (window.document.querySelector('#msgList .file')?.getAttribute('href') || '').includes('files.test/jo/'));
 
+  // 말풍선 복사 버튼
+  check('말풍선마다 📋 복사 버튼', all('#msgList .msg').length === 7
+    && all('#msgList .msg').every((el) => !!el.querySelector('[data-copy]')),
+  `${all('#msgList [data-copy]').length}/${all('#msgList .msg').length}`);
+  check('복사 버튼 라벨·접근성 이름', text('#msgList [data-copy="2"]') === '📋 복사'
+    && window.document.querySelector('#msgList [data-copy="2"]').getAttribute('aria-label') === '말풍선 원문 복사',
+  text('#msgList [data-copy="2"]'));
+  check('답장 버튼은 그대로', all('#msgList [data-reply]').length === 7, `${all('#msgList [data-reply]').length}`);
+  const cssSrc = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  const bubbleRule = (cssSrc.match(/^[^\n{}]*\.bubble[^\n{}]*\{[^}]*user-select:text[^}]*\}/m) || [])[0] || '';
+  check('말풍선 글자 선택 가능(user-select:text)', /\.bubble/.test(bubbleRule) && /-webkit-user-select:text/.test(bubbleRule),
+    bubbleRule.slice(0, 90));
+
+  const clips = [];
+  Object.defineProperty(window.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async (v) => { clips.push(v); } },
+  });
+  window.document.querySelector('#msgList [data-copy="2"]').click();
+  await wait(60);
+  check('복사 버튼 → 클립보드에 말풍선 원문', clips[clips.length - 1] === '네, 실행하겠습니다. 07:40까지 노션에 올릴게요.',
+    JSON.stringify(clips.slice(-1)));
+  check('복사 직후 버튼 = 복사됨 ✓', text('#msgList [data-copy="2"]') === '복사됨 ✓'
+    && window.document.querySelector('#msgList [data-copy="2"]').classList.contains('ok'), text('#msgList [data-copy="2"]'));
+  await wait(1800);
+  check('1.7초 뒤 버튼 원래대로', text('#msgList [data-copy="2"]') === '📋 복사', text('#msgList [data-copy="2"]'));
+
+  window.document.querySelector('#msgList [data-copy="9"]').click();
+  await wait(60);
+  check('첨부 메시지는 글자만 복사(마커 제외)', clips[clips.length - 1] === '정산 파일 올립니다', JSON.stringify(clips.slice(-1)));
+
+  // 클립보드 API가 막힌 환경(모바일 WebView·비보안 컨텍스트) → textarea + execCommand 폴백
+  let legacyCmd = null;
+  let legacyValue = null;
+  Object.defineProperty(window.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async () => { throw new Error('denied'); } },
+  });
+  window.document.execCommand = (cmd) => {
+    legacyCmd = cmd;
+    legacyValue = window.document.querySelector('textarea[aria-hidden="true"]')?.value ?? null;
+    return true;
+  };
+  window.document.querySelector('#msgList [data-copy="4"]').click();
+  await wait(80);
+  check('클립보드 차단 시 textarea 폴백', legacyCmd === 'copy' && legacyValue === '픽모아 원고 26건 중 8건 완료했어요.',
+    JSON.stringify({ legacyCmd, legacyValue }));
+  check('폴백도 복사됨 표시', text('#msgList [data-copy="4"]') === '복사됨 ✓', text('#msgList [data-copy="4"]'));
+  check('폴백 textarea 는 남지 않음', window.document.querySelectorAll('textarea[aria-hidden="true"]').length === 0);
+
   // 멘션 삽입
   const ta = window.document.querySelector('#msgInput');
   ta.value = '';
@@ -422,6 +472,7 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   window.document.querySelector('[data-mroom="command"]').click();
   await wait(60);
   check('지휘실 방 필터', all('#msgList .msg').length === 4, `${all('#msgList .msg').length}`);
+  check('지휘실 메시지에도 복사 버튼', all('#msgList [data-copy]').length === 4, `${all('#msgList [data-copy]').length}`);
   ta.value = '지휘실에 남기는 보고';
   ta.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   await wait(400);

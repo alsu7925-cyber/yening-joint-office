@@ -933,6 +933,74 @@ function bodyHtml(body) {
   return esc(body).replace(MENTION_RE, (hit) => `<span class="mt">${hit}</span>`);
 }
 
+/* ── 말풍선 원문 복사 ──────────────────────────────────────────────────── */
+
+const COPY_LABEL = '📋 복사';
+const COPY_DONE_LABEL = '복사됨 ✓';
+
+/* 말풍선에 보이는 원문 — 첨부 마커([[jo-file:...]])는 빼고 글자만 */
+function messageCopyText(m) {
+  const raw = String(m?.body || '');
+  if (!raw) return '';
+  const { text, files } = splitBody(raw);
+  if (text) return text;
+  if (files.length) return files.map((f) => f.name).join('\n');
+  return raw.trim();
+}
+
+/* 옛 방식 폴백 — 모바일 WebView·비보안 컨텍스트에서 clipboard API가 막혀도 복사되게 */
+function legacyCopyText(value) {
+  const prev = document.activeElement;
+  let ta = null;
+  try {
+    ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', '');
+    ta.setAttribute('aria-hidden', 'true');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.focus({ preventScroll: true });
+    ta.select();
+    if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(0, value.length);
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    if (ta) ta.remove();
+    if (prev && typeof prev.focus === 'function') {
+      try { prev.focus({ preventScroll: true }); } catch { /* 그대로 */ }
+    }
+  }
+}
+
+async function copyToClipboard(value) {
+  if (!value) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch { /* 권한·비보안 컨텍스트 → textarea 폴백 */ }
+  return legacyCopyText(value);
+}
+
+/* 버튼은 잠깐 '복사됨 ✓'로 바뀌었다가 원래대로 돌아온다 */
+function copyMessage(btn, m) {
+  const value = messageCopyText(m);
+  if (!value) { toast('복사할 내용이 없어요.'); return; }
+  const label = btn.dataset.label || COPY_LABEL;
+  copyToClipboard(value).then((ok) => {
+    btn.textContent = ok ? COPY_DONE_LABEL : '복사 실패';
+    btn.classList.toggle('ok', ok);
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => {
+      btn.textContent = label;
+      btn.classList.remove('ok');
+    }, 1700);
+    if (!ok) toast('복사하지 못했어요. 말풍선 글자를 길게 누르면 선택해 복사할 수 있어요.');
+  });
+}
+
 function replyQuote(m) {
   if (!m.reply_to) return '';
   const target = S.msgById.get(m.reply_to);
@@ -1144,7 +1212,7 @@ function renderMeeting() {
         ${replyQuote(m)}
         ${bodyText ? `<div class="bubble">${bodyHtml(bodyText)}</div>` : ''}
         ${filesHtml(files)}
-        <div class="msg-actions"><button type="button" data-reply="${m.id}">답장</button></div>
+        <div class="msg-actions"><button class="copy" type="button" data-copy="${m.id}" data-label="${COPY_LABEL}" aria-label="말풍선 원문 복사" title="말풍선 원문 복사">${COPY_LABEL}</button><button type="button" data-reply="${m.id}">답장</button></div>
       </div>
     </div>`;
   }
@@ -1909,6 +1977,12 @@ function bindEvents() {
     if (fileLink && fileLink.dataset.ready !== '1') {
       e.preventDefault();
       hydrateFiles(fileLink.closest('.files') || document);
+      return;
+    }
+
+    const copyBtn = t.closest('[data-copy]');
+    if (copyBtn) {
+      copyMessage(copyBtn, S.msgById.get(Number(copyBtn.dataset.copy)));
       return;
     }
 
