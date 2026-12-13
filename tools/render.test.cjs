@@ -304,8 +304,8 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
     && text('#agent-6').includes('매시 20분 나니비니'), text('#agent-6').slice(0, 140));
   check('피콜로 카드에 티스토리 이미지·검수·예약발행', text('#agent-4').includes('이미지·검수·예약발행')
     && text('#agent-4').includes('14:30·15:30·19:05'), text('#agent-4').slice(0, 120));
-  check('뮤탱 카드에 07:15 키워드(예지·픽모아·세데 + 긴급 이슈) · 23:30 통계', text('#agent-7').includes('07:15 아침 키워드')
-    && text('#agent-7').includes('예지브러리·픽모아·세이브데스크 + 긴급 이슈')
+  check('뮤탱 카드에 07:15 키워드(세이브 30·픽모아 22·예브 12~15 + 긴급 이슈) · 23:30 통계', text('#agent-7').includes('07:15 아침 키워드')
+    && text('#agent-7').includes('세이브 30 · 픽모아 22 · 예브 12~15 + 긴급 이슈')
     && text('#agent-7').includes('23:30 예지브러리·픽모아·세이브데스크 당일 통계'), text('#agent-7').slice(0, 140));
   check('멘션 칩 @뮤탱', !!window.document.querySelector('#mentions [data-mention="@뮤탱"]'));
   check('츄베릅 카드에 10:30 체험단 새 공고·마감 추리기', text('#agent-8').includes('10:30 체험단 새 공고·마감 추리기')
@@ -482,6 +482,13 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
       .every((t) => timetableRow('07:15').includes(t))
     && (all('#timetable li').find((el) => el.textContent.trim().startsWith('07:15'))?.querySelector('.who')?.textContent || '') === '뮤탱 · 뮤퉁 · 피콜로',
   timetableRow('07:15').slice(0, 160));
+  check('시간표 07:15 블로그별 목표 개수',
+    ['세이브 30', '픽모아 22', '예브 12~15', '워드 15', '내몸 15', '스포 10', '찐찡 3', '07:40 노션 8곳']
+      .every((t) => timetableRow('07:15').includes(t)), timetableRow('07:15').slice(0, 260));
+  check('뮤탱·뮤퉁 카드에 블로그별 목표 개수',
+    text('#agent-7').includes('세이브 30') && text('#agent-7').includes('픽모아 22') && text('#agent-7').includes('예브 12~15')
+    && text('#agent-9').includes('워드 15') && text('#agent-9').includes('내몸 15') && text('#agent-9').includes('스포 10'),
+    `${text('#agent-7').slice(0, 90)} / ${text('#agent-9').slice(0, 90)}`);
   check('시간표 상시 줄 — 피콜쓰리 KBO FA·나니비니',
     timetableRow('상시').includes('피콜쓰리') && timetableRow('상시').includes('매 15분 KBO FA')
     && timetableRow('상시').includes('매시 20분 나니비니'), timetableRow('상시').slice(0, 120));
