@@ -72,11 +72,12 @@ const CHARS = {
   piccolo:     { src: 'assets/piccolo_character.png',     size: '238%', x: '49.2%', y: '31.7%' },
   pickoltwo:   { src: 'assets/pickoltwo_character.png',   size: '238%', x: '48.2%', y: '39.4%' },
   pickolthree: { src: 'assets/pickolthree_character.png', size: '238%', x: '48.2%', y: '19.6%' },
+  mutang:      { src: 'assets/mutaeng_character.png',     size: '238%', x: '47%',   y: '30%' },
 };
 
-const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|all|전체|모두|yening7|liyen6|yening2)/gi;
+const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|뮤탱|all|전체|모두|yening7|liyen6|yening2|mutang)/gi;
 const CAN_DRAG = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
-const NAME_RE = { yening7: '피콜로', liyen6: '피콜투', yening2: '피콜쓰리' };
+const NAME_RE = { yening7: '피콜로', liyen6: '피콜투', yening2: '피콜쓰리', mutang: '뮤탱' };
 
 const S = {
   client: null,

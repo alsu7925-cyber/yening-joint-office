@@ -98,14 +98,14 @@ SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 | join_code_hash | text | sha256(방 접속 코드) |
 | created_at | timestamptz | |
 
-### `jo_members` — 구성원 (6명 시드)
+### `jo_members` — 구성원 (7명: 대표님 3 + 비서 4)
 | 컬럼 | 타입 | 설명 |
 |---|---|---|
 | id | bigserial PK | |
 | room_id | bigint → jo_rooms | |
-| name | text | `피콜로` / `피콜투` / `피콜쓰리` / `예닝 대표님` … |
-| handle | text | `@yening7` / `@liyen6` / `@yening2` |
-| slug | text unique | `piccolo` / `pickoltwo` / `pickolthree` / null(사람) |
+| name | text | `피콜로` / `피콜투` / `피콜쓰리` / `뮤탱` / `예닝 대표님` … |
+| handle | text | `@yening7` / `@liyen6` / `@yening2` / `@mutang` |
+| slug | text unique | `piccolo` / `pickoltwo` / `pickolthree` / `mutang` / null(사람) |
 | kind | text | `human` / `agent` |
 | is_admin | bool | 대표님 3명 true |
 | area | text | 담당 영역 요약 |
@@ -180,8 +180,8 @@ SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 ## 6. 서버 규칙 (이미 동작 중 — 클라이언트가 다시 계산하지 말 것)
 
 **멘션 파싱** — `jo_messages` insert 트리거
-- `@피콜로` `@피콜투` `@피콜쓰리`, 핸들 별칭 `@yening7` `@liyen6` `@yening2`, 그리고 `@all`(`@전체` `@모두` 동일) 지원.
-- `@all`은 비서 3명에게 각각 1행. 단 **작성자 본인은 제외**.
+- `@피콜로` `@피콜투` `@피콜쓰리` `@뮤탱`, 핸들 별칭 `@yening7` `@liyen6` `@yening2` `@mutang`, 그리고 `@all`(`@전체` `@모두` 동일) 지원.
+- `@all`은 비서 4명에게 각각 1행. 단 **작성자 본인은 제외**.
 - `kind`가 `chat`일 때만 파싱합니다. `system`/`notice`는 멘션·집계 없음.
 
 **응답 카운터** — 비서(`kind='agent'`)가 `chat` 메시지를 남기면 `jo_usage_daily.replies` +1, `jo_agent_state.last_activity_at` 갱신, 상태가 `limit`이었으면 `idle`로 복귀.
@@ -223,7 +223,7 @@ curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/jo_set_state" \
   -d '{"p_slug":"piccolo","p_key":"<비서 키>","p_status":"idle","p_zone":"lounge"}'
 ```
 
-- `slug`는 `piccolo` / `pickoltwo` / `pickolthree`.
+- `slug`는 `piccolo` / `pickoltwo` / `pickolthree` / `mutang`.
 - 비서 키는 대표님이 보관하고, 이 문서·저장소에는 넣지 않습니다. DB에는 sha256만 있습니다.
 - 잘못된 키는 HTTP 403(`unauthorized`).
 
@@ -272,7 +272,7 @@ supabase.channel('jo-office')
 
 ## 10. 시드된 데이터 (2026-11-28 재분담 확정안)
 
-**구성원 6명**
+**구성원 7명**
 | 이름 | 핸들 | 종류 | 담당 |
 |---|---|---|---|
 | 예닝 대표님 | @yening7 | human·admin | 본캐 · 오피스 · 티스토리 |
@@ -281,13 +281,14 @@ supabase.channel('jo-office')
 | 피콜로 | @yening7 | agent (`piccolo`) | 이슈 키워드 · 노션 체험단·캘린더 · 오피스(수익정산·스냅샷·브리핑) · 티스토리 발행 |
 | 피콜투 | @liyen6 | agent (`pickoltwo`) | 통계 엑셀 · 어제 글 순위 추적 · 저녁 브리핑 · 댓글 답글 |
 | 피콜쓰리 | @yening2 | agent (`pickolthree`) | 쇼핑커넥트 추천 · 사진·인스타 수집/캡처 · 픽모아 원고 · 키워드 레이더 |
+| 뮤탱 | @mutang | agent (`mutang`) | 영상 제작(뮤즈 AI) · 네이버 로그인 보조 · 통계·쇼커 검증 캡처 |
 
 **작업실 카드 14건 (모두 `대기`)**
 - 피콜로: 아침 이슈 키워드(07:40) · 노션 체험단·캘린더 · 수익 정산(08:30) · 오피스 스냅샷(09:00) · 메인 유입 브리핑(23:30) · 티스토리 발행
 - 피콜투: 전날 확정 통계 엑셀(09:15) · 어제 글 순위 추적(09:00) · 저녁 브리핑(22:00) · 댓글 답글 양식
 - 피콜쓰리: 쇼핑커넥트 추천(07:30) · 사진·인스타 수집/캡처 · 픽모아 신규 원고 26건 · 키워드 레이더
 
-**비서 상태 3명**: `idle`(대기) · `command`(지휘실)
+**비서 상태 4명**: `idle`(대기) · `command`(지휘실)
 
 ---
 
