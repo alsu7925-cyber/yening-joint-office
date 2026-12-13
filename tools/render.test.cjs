@@ -26,7 +26,7 @@ const db = {
     { id: 5, room_id: 1, name: '피콜투', handle: '@liyen6', slug: 'pickoltwo', kind: 'agent', is_admin: false, area: '네이버 블로그 원고·소통 보조 — 매일 아침 청약·지역개발 글감 브리핑 (07:25) · 마감 통계 · 수익 연동', sort_order: 11 },
     { id: 6, room_id: 1, name: '피콜쓰리', handle: '@yening2', slug: 'pickolthree', kind: 'agent', is_admin: false, area: '티스토리 원고 전담 · KBO FA · 나니비니 — 티스토리 3곳(펫·플랜트·픽모아) 원고 작성 → 13:30·14:30·18:00 발행 전 비서방 전달 · 매 15분 KBO FA 미계약 선수 실시간 감시(스포브리핑 속보) · 매시 20분 나니비니 통합 상태 확인', sort_order: 12 },
     { id: 7, room_id: 1, name: '뮤탱', handle: '@mutang', slug: 'mutang', kind: 'agent', is_admin: false, area: '블로그 3곳 통계 · 클립 영상 — 예지브러리·픽모아·세이브데스크 통계 · 07:15 아침 키워드(예지브러리·픽모아·세이브데스크 + 긴급 이슈 · 중복 검수 먼저) · 08:00 어제 확정 실적 · 23:30 당일 통계 · 클립(숏폼) 영상 제작 · 쇼커 고수수료 확인 · 블로그별 링크 발급 · PC 크롬 보조', sort_order: 13 },
-    { id: 8, room_id: 1, name: '츄베릅', handle: '@chubereup', slug: 'chubereup', kind: 'agent', is_admin: false, area: '자료 담당 — 매일 07:00 전날 글 목록 file.csv 생성 · 드라이브 · 비서실 업로드', sort_order: 14 },
+    { id: 8, room_id: 1, name: '츄베릅', handle: '@chubereup', slug: 'chubereup', kind: 'agent', is_admin: false, area: '자료 담당 (Cue AI) — 매일 07:00 전날 글 목록 file.csv 생성 · 드라이브 · 비서실 업로드 · 10:30 체험단 새 공고·마감 추리기 (안양·군포 맛집·배송형 + 임박 마감)', sort_order: 14 },
     { id: 9, room_id: 1, name: '뮤퉁', handle: '@mutoong', slug: 'mutoong', kind: 'agent', is_admin: false, area: '서브 3곳 통계 담당 — 워드데스크·내몸데스크·스포브리핑 통계 확인·수집 · 23:30 당일 통계 업로드 · 블로그·크리에이터 어드바이저 통계만 열람', sort_order: 15 },
   ],
   jo_agent_state: [
@@ -308,6 +308,8 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
     && text('#agent-7').includes('예지브러리·픽모아·세이브데스크 + 긴급 이슈')
     && text('#agent-7').includes('23:30 예지브러리·픽모아·세이브데스크 당일 통계'), text('#agent-7').slice(0, 140));
   check('멘션 칩 @뮤탱', !!window.document.querySelector('#mentions [data-mention="@뮤탱"]'));
+  check('츄베릅 카드에 10:30 체험단 새 공고·마감 추리기', text('#agent-8').includes('10:30 체험단 새 공고·마감 추리기')
+    && text('#agent-8').includes('안양·군포 맛집·배송형'), text('#agent-8').slice(0, 160));
   check('오피스맵 요약 문구', text('#mapSummary') === '대표님, 비서 6명 중 4명이 대기 중이에요', text('#mapSummary'));
   check('구역 범례 4개(라운지 포함)', all('#mapLegend span').length === 4 && text('#mapLegend').includes('라운지'), `${all('#mapLegend span').length}`);
   check('방 가동·ON 인원', text('#roomsCount') === '4개 방 가동' && text('#onlineCount') === '5명', `${text('#roomsCount')} / ${text('#onlineCount')}`);
@@ -469,7 +471,7 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   window.document.querySelector('.tab[data-panel="agents"]').click();
   check('비서현황 카드 6개', all('#agentCards .agent-card').length === 6);
   check('브랜드명 = 내 꼬붕들 ❤️', text('header .brand h1') === '내 꼬붕들 ❤️', text('header .brand h1'));
-  check('정기 시간표 16줄', all('#timetable li').length === 16, `${all('#timetable li').length}`);
+  check('정기 시간표 17줄', all('#timetable li').length === 17, `${all('#timetable li').length}`);
   check('시간표에 07:05·07:15·08:00·23:30·23:40', ['07:05', '07:15', '08:00', '23:30', '23:40'].every((t) => text('#timetable').includes(t)), text('#timetable').slice(0, 60));
   check('시간표에 댓글 확인 3회(09:00·16:00·22:00)', ['미답변 댓글 확인 하루 3번', '16:00', '22:00'].every((t) => text('#timetable').includes(t)), text('#timetable').slice(0, 60));
   check('시간표 07:05에 메인 유입 트렌드 1~20위', text('#timetable').includes('네이버 메인 유입 트렌드 1~20위'));
@@ -483,6 +485,10 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   check('시간표 상시 줄 — 피콜쓰리 KBO FA·나니비니',
     timetableRow('상시').includes('피콜쓰리') && timetableRow('상시').includes('매 15분 KBO FA')
     && timetableRow('상시').includes('매시 20분 나니비니'), timetableRow('상시').slice(0, 120));
+  check('시간표 10:30 츄베릅 체험단 새 공고·마감 추리기',
+    timetableRow('10:30').includes('츄베릅') && timetableRow('10:30').includes('체험단 새 공고·마감 추리기')
+    && timetableRow('10:30').includes('안양·군포 맛집·배송형') && timetableRow('10:30').includes('임박 마감 리스트업'),
+    timetableRow('10:30').slice(0, 160));
   check('시간표 23:30 뮤탱·뮤퉁 6곳 마감 · 23:40 피콜로 최종',
     timetableRow('23:30').includes('뮤탱') && timetableRow('23:30').includes('6곳 당일 통계')
     && timetableRow('23:40').includes('피콜로') && timetableRow('23:40').includes('최종 브리핑')
