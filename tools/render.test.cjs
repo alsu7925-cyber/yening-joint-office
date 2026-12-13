@@ -292,8 +292,10 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   check('뮤탱 아바타 이미지 연결', all('#mapChips .av-pic').some((el) => (el.getAttribute('style') || '').includes('mutaeng_character.png')),
     all('#mapChips .av-pic').map((el) => el.getAttribute('style')).join(' | ').slice(0, 120));
   check('뮤탱 이름·담당 영역 노출', text('#agentCards').includes('뮤탱') && text('#agentCards').includes('클립(숏폼) 영상 제작'));
-  check('뮤탱 쇼커 링크 발급 항목', text('#agentCards').includes('블로그별(예브·픽모아·세데) 링크 발급'));
+  check('뮤탱 쇼커 링크 발급 항목', text('#agentCards').includes('쇼커 5곳(예브·픽모아·세데·내몸·워드) 링크 발급'));
   check('뮤탱 쇼커 후보·수수료 검수', text('#agentCards').includes('쇼커 후보 발굴'));
+  check('피콜로 카드는 3줄 요약', all('#agent-4 .role-list li').length === 3, `${all('#agent-4 .role-list li').length}`);
+  check('뮤탱·뮤퉁 카드에 댓글 확인 3회', text('#agent-7').includes('09:00·16:00·22:00') && text('#agent-9').includes('09:00·16:00·22:00'));
   check('피콜쓰리는 쇼커에서 빠짐', !text('#agent-card-6').includes('쇼커'), text('#agent-card-6').slice(0, 90));
   check('멘션 칩 @뮤탱', !!window.document.querySelector('#mentions [data-mention="@뮤탱"]'));
   check('오피스맵 요약 문구', text('#mapSummary') === '대표님, 비서 6명 중 4명이 대기 중이에요', text('#mapSummary'));
@@ -457,8 +459,11 @@ const all = (sel) => Array.from(window.document.querySelectorAll(sel));
   window.document.querySelector('.tab[data-panel="agents"]').click();
   check('비서현황 카드 6개', all('#agentCards .agent-card').length === 6);
   check('브랜드명 = 내 꼬붕들 ❤️', text('header .brand h1') === '내 꼬붕들 ❤️', text('header .brand h1'));
-  check('정기 시간표 9줄', all('#timetable li').length === 9, `${all('#timetable li').length}`);
+  check('정기 시간표 14줄', all('#timetable li').length === 14, `${all('#timetable li').length}`);
   check('시간표에 07:05·07:15·08:00·23:20', ['07:05', '07:15', '08:00', '23:20'].every((t) => text('#timetable').includes(t)), text('#timetable').slice(0, 60));
+  check('시간표에 댓글 확인 3회(09:00·16:00·22:00)', ['미답변 댓글 확인 하루 3번', '16:00', '22:00'].every((t) => text('#timetable').includes(t)), text('#timetable').slice(0, 60));
+  check('시간표 07:05에 메인 유입 트렌드 1~20위', text('#timetable').includes('네이버 메인 유입 트렌드 1~20위'));
+  check('시간표에 티스토리 3곳 하루 1편(14:30)', text('#timetable').includes('티스토리 3곳(펫·플랜트·픽모아) 하루 1편'));
   check('비서현황 캐릭터 아바타 6개', all('#agentCards .av-pic').length === 6, `${all('#agentCards .av-pic').length}`);
   check('라운지 위치 표기', text('#agentCards').includes('라운지'), text('#agentCards').slice(0, 80));
   check('담당 영역 노출', text('#agentCards').includes('이슈 키워드') && all('#agentCards .role-list').length === 6,
