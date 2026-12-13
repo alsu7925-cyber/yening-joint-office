@@ -74,11 +74,12 @@ const CHARS = {
   pickolthree: { src: 'assets/pickolthree_character.png', size: '238%', x: '48.2%', y: '19.6%' },
   mutang:      { src: 'assets/mutaeng_character.png',     size: '238%', x: '47%',   y: '30%' },
   chubereup:   { src: 'assets/chubereup_character.png',   size: '238%', x: '46.5%', y: '24%' },
+  mutoong:     { src: 'assets/mutoong_character.png',     size: '238%', x: '49.5%', y: '37%' },
 };
 
-const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|뮤탱|츄베릅|all|전체|모두|yening7|liyen6|yening2|mutang|chubereup)/gi;
+const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|뮤탱|츄베릅|뮤퉁|all|전체|모두|yening7|liyen6|yening2|mutang|chubereup|mutoong)/gi;
 const CAN_DRAG = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
-const NAME_RE = { yening7: '피콜로', liyen6: '피콜투', yening2: '피콜쓰리', mutang: '뮤탱', chubereup: '츄베릅' };
+const NAME_RE = { yening7: '피콜로', liyen6: '피콜투', yening2: '피콜쓰리', mutang: '뮤탱', chubereup: '츄베릅', mutoong: '뮤퉁' };
 
 /* 파일 첨부 — Supabase Storage 비공개 버킷 + 메시지 본문 끝 마커
    (테이블을 새로 만들지 않고 기존 jo_messages 한 줄에 첨부 정보를 담는다) */
