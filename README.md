@@ -69,7 +69,9 @@ tools/build_site.py   index.template.html → index.html 생성
 tools/build_briefing.py  daily_report.json → assets/briefing.json 생성 (홈 브리핑)
 tools/smoke_test.py   DB 읽기/쓰기·멘션·RPC 스모크 테스트
 tools/render.test.cjs 목 DB로 7개 탭(홈 포함)을 그려 보는 렌더 스모크 테스트 (npm i jsdom 필요)
-INTEGRATION.md        UI 구현 안내 (탭별 동작·검증 결과·남은 확인)
+supabase/functions/jo-api/index.ts  단일 헤더 Edge Function (Authorization: Bearer <JO_KEY> 또는 x-jo-key 하나만)
+supabase/config.toml                   Supabase CLI 설정 (jo-api 는 verify_jwt = false)
+INTEGRATION.md        UI 구현 안내 (탭별 동작·검증 결과·남은 확인 · 6절 단일 헤더 API)
 ```
 
 ## DB 적용

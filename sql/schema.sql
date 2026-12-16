@@ -535,6 +535,11 @@ grant usage, select on sequence public.jo_mentions_id_seq to authenticated;
 grant usage, select on sequence public.jo_tasks_id_seq    to authenticated;
 grant usage, select on sequence public.jo_memos_id_seq    to authenticated;
 
+-- jo-api Edge Function(단일 헤더 API)이 service role 로 비서 키를 확인하고 최근 글을 읽는 데 쓰는 최소 권한.
+-- anon 은 그대로 전면 차단, authenticated 정책도 그대로다. (2026-12-16)
+grant select on public.jo_members  to service_role;
+grant select on public.jo_messages to service_role;
+
 -- ---------------------------------------------------------------------------
 -- 12) Realtime — 바뀌면 화면이 바로 따라온다
 -- ---------------------------------------------------------------------------

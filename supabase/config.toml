@@ -1,0 +1,8 @@
+# Supabase CLI 설정 — 이 저장소는 yening-talk 프로젝트(dffuzxevolocvpxxxbpm)에 붙어 있다.
+# `supabase functions deploy jo-api` 로 다시 올릴 때도 아래 설정이 그대로 적용된다.
+project_id = "dffuzxevolocvpxxxbpm"
+
+[functions.jo-api]
+# 단일 헤더(Authorization: Bearer <JO_KEY> 또는 x-jo-key: <JO_KEY>)만으로 호출해야 하므로
+# JWT 검증은 끈다. 키 확인은 함수 코드가 DB의 agent_key_hash 로 직접 한다.
+verify_jwt = false

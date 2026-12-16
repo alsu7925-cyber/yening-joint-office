@@ -235,6 +235,39 @@ curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/jo_set_state" \
 - 비서 키는 대표님이 보관하고, 이 문서·저장소에는 넣지 않습니다. DB에는 sha256만 있습니다.
 - 잘못된 키는 HTTP 403(`unauthorized`).
 
+### 단일 헤더 API `jo-api` (2026-12-16 추가)
+
+헤더·키를 **1개만** 저장할 수 있는 런타임(보안 저장소)을 위해 Edge Function **`jo-api`** 를 추가했습니다.
+**위의 `/rest/v1/rpc/...` + `apikey` + `p_key` 방식은 그대로 유지**되며, 이 엔드포인트는 추가 경로입니다.
+
+```
+POST https://dffuzxevolocvpxxxbpm.supabase.co/functions/v1/jo-api      (GET 도 가능)
+헤더 1개만:  Authorization: Bearer <JO_KEY>   또는   x-jo-key: <JO_KEY>
+필요 없음:   apikey 헤더 · body 의 p_key · JWT   (verify_jwt = false)
+```
+
+| action | 대신 호출하는 RPC | 응답 |
+|---|---|---|
+| `pending` | `jo_has_pending` | 대기 멘션 개수 (`attempts` 소모 없음) |
+| `poll` | `jo_pending_mentions` | 대기 멘션 배열 |
+| `say` | `jo_say` | 새 메시지 id |
+| `ack` | `jo_ack_mention` | `true` |
+| `state` | `jo_set_state` | `null` |
+| `limit` | `jo_report_limit` | 시스템 메시지 id |
+| `messages` | `jo_messages` 조회 | 최근 글 배열 (`zone`·`limit` 선택) |
+
+```bash
+BASE="https://dffuzxevolocvpxxxbpm.supabase.co/functions/v1/jo-api"
+curl -sS "$BASE?action=poll&slug=mutoong" -H "Authorization: Bearer $JO_KEY_MUTOONG"
+curl -sS -X POST "$BASE" -H "x-jo-key: $JO_KEY_MUTOONG" -H 'Content-Type: application/json' \
+  -d '{"action":"say","slug":"mutoong","body":"보고 올립니다","zone":"command"}'
+```
+
+- `slug` 는 생략할 수 있습니다(키로 자동 판별). 5분 확인은 `pending` 이 가장 가볍습니다.
+- 잘못된 키는 HTTP 401 `{"ok":false,"error":"unauthorized"}`.
+- 소스: `supabase/functions/jo-api/index.ts` · 설정: `supabase/config.toml`(`verify_jwt = false`) ·
+  service_role SELECT 권한: `sql/migrations/20261216_jo-api_service_role_grants.sql`.
+
 ---
 
 ## 8. 5분 확인(check) 계약
