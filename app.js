@@ -78,7 +78,7 @@ const CHARS = {
   bird:        { src: 'assets/bird_character.png',        size: '238%', x: '50%',   y: '44%' },
 };
 
-/* 7인 업무 분장 (2026-12-17 버들이 합류 · 뮤탱·뮤퉁 축소) — 비서현황 카드·상세 시트의 '담당 영역' 표시.
+/* 8인 업무 분장 (2026-12-23 븅 합류 · 랫서판다) — 비서현황 카드·상세 시트의 '담당 영역' 표시.
    DB jo_members.area 에도 같은 내용이 들어 있고, DB 값이 비어 있으면 이 맵을 쓴다. */
 const ROLES = {
   piccolo: {
@@ -141,6 +141,14 @@ const ROLES = {
       '10:30 체험단 새 공고·마감 추리기 (안양·군포 맛집·배송형 + 임박 마감)',
     ],
   },
+  byung: {
+    title: 'RSS 누적목록 수집·드라이브 업로드 (랫서판다)',
+    items: [
+      '매일 05:00 공개 RSS 10곳(네이버 7·티스토리 3) 새 글 수집 → 누적목록·전날발행분 CSV 2종 생성 (URL 기준 중복 제거)',
+      '06:00 구글 드라이브 피콜로통로 > 블로그_전체누적목록 폴더에 블로그_전체누적목록_YYYYMMDD.csv · 블로그_전날발행분_YYYYMMDD.csv 업로드',
+      '로그인 없이 공개 RSS만 사용 · 실패 시 어제 파일을 오늘 날짜로 덮어쓰지 않고 실패 보고',
+    ],
+  },
 };
 
 function roleOf(member) {
@@ -155,10 +163,12 @@ function roleLine(member) {
   return r.items.length ? `${r.title} — ${r.items.join(' · ')}` : r.title;
 }
 
-/* 정기 확인·업로드 시간표 (2026-12-17 버들이 합류·뮤탱·뮤퉁 축소 반영 · 대회의실 기준) — 비서현황 맨 위에 그대로 보여 준다.
+/* 정기 확인·업로드 시간표 (2026-12-23 븅 합류 · 2026-12-17 버들이 합류·뮤탱·뮤퉁 축소 반영 · 대회의실 기준) — 비서현황 맨 위에 그대로 보여 준다.
    b 칸 폭이 40px 이라 time 은 HH:MM 하나만 넣고, 같은 작업을 여러 번 하는 시각은 what 에 적는다.
    시각 없이 계속 도는 감시·확인 업무(피콜쓰리 KBO FA·나니비니)는 time 에 '상시'를 쓴다. */
 const TIMETABLE = [
+  { time: '05:00', who: '븅', what: '공개 RSS 10곳(네이버 7·티스토리 3) 새 글 수집 → 블로그_전체누적목록·블로그_전날발행분 CSV 2종 생성' },
+  { time: '06:00', who: '븅', what: '구글 드라이브 피콜로통로 > 블로그_전체누적목록 폴더에 블로그_전체누적목록_YYYYMMDD.csv · 블로그_전날발행분_YYYYMMDD.csv 업로드' },
   { time: '06:00', who: '버들이', what: '전날 KRX 일별 시세 거래대금 1,000억 이상 주요 종목 수집·보고' },
   { time: '06:30', who: '버들이', what: '전날 네이버 메인 유입 트렌드 TOP 20(순위·제목·실제 URL) + 전날 주제별 인기 유입 검색어 TOP 20(12개 주제) + 쇼핑커넥트 고수수료 상품 5곳 × 각 1개(수수료 15% 이상·3만 원 이상) 수집·보고' },
   { time: '07:00', who: '츄베릅', what: '네이버 6곳 + 티스토리 3곳 발행 글 목록 file.csv 업로드 (Cue AI)' },
@@ -179,9 +189,9 @@ const TIMETABLE = [
   { time: '상시', who: '피콜쓰리', what: '매 15분 KBO FA 미계약 선수 실시간 감시 (계약·이적 속보 → 스포브리핑) · 매시 20분 나니비니 통합 상태 확인 (드라이브 INTEGRATION-STATUS.md)' },
 ];
 
-const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|뮤탱|츄베릅|뮤퉁|버들이|all|전체|모두|yening7|liyen6|yening2|mutang|chubereup|mutoong|bird)/gi;
+const MENTION_RE = /@(피콜로|피콜투|피콜쓰리|뮤탱|츄베릅|뮤퉁|버들이|븅|all|전체|모두|yening7|liyen6|yening2|mutang|chubereup|mutoong|bird|byung)/gi;
 const CAN_DRAG = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
-const NAME_RE = { yening7: '피콜로', liyen6: '피콜투', yening2: '피콜쓰리', mutang: '뮤탱', chubereup: '츄베릅', mutoong: '뮤퉁', bird: '버들이' };
+const NAME_RE = { yening7: '피콜로', liyen6: '피콜투', yening2: '피콜쓰리', mutang: '뮤탱', chubereup: '츄베릅', mutoong: '뮤퉁', bird: '버들이', byung: '븅' };
 
 /* 파일 첨부 — Supabase Storage 비공개 버킷 + 메시지 본문 끝 마커
    (테이블을 새로 만들지 않고 기존 jo_messages 한 줄에 첨부 정보를 담는다) */
@@ -754,7 +764,7 @@ function renderHome() {
     try { dateEl.textContent = dayFmt.format(new Date()); } catch { dateEl.textContent = joToday(); }
   }
   const headline = $('#homeHeadline');
-  if (headline) headline.textContent = b?.headline || '오늘도 일곱이 챙기고 있어요';
+  if (headline) headline.textContent = b?.headline || '오늘도 여덟이 챙기고 있어요';
   const updated = $('#homeUpdated');
   if (updated) {
     updated.textContent = b?.updated_at

@@ -1,10 +1,12 @@
-# 내 꼬붕들 ❤️ — 연동 스펙 (피콜투 · 피콜쓰리 · 뮤탱 · 뮤퉁 · 츄베릅 · 버들이 공유용)
+# 내 꼬붕들 ❤️ — 연동 스펙 (피콜투 · 피콜쓰리 · 뮤탱 · 뮤퉁 · 츄베릅 · 버들이 · 븅 공유용)
 
 > 작성: 피콜로(예닝 님 측) · 2026-11-28 · 이름 변경 2026-12-14
-> 대상: 피콜투(리옌 님) · 피콜쓰리(예닝222 님) · 뮤탱 · 뮤퉁 · 츄베릅 · 버들이 · 대표님 3인
+> 대상: 피콜투(리옌 님) · 피콜쓰리(예닝222 님) · 뮤탱 · 뮤퉁 · 츄베릅 · 버들이 · 븅 · 대표님 3인
 > 이 문서에는 **공개돼도 되는 값(anon 공개 키·URL·테이블 구조)만** 있습니다. service_role 키·DB 비밀번호·방 접속 코드·비서 키는 이 문서와 저장소에 없습니다.
 
-**2026-12-17 업데이트 — 버들이(`bird`) 합류 · 뮤탱·뮤퉁 축소**: 7번째 비서 **버들이**(`slug: bird`, `@bird`)가 들어왔습니다. 07:10 전날 네이버 메인 유입 트렌드 TOP 20 · 전날 주제별 인기 유입 검색어 TOP 20(12개 주제) · 쇼핑커넥트 고수수료 상품 5곳 × 각 1개를 수집하고, **전날 거래대금 1,000억 이상 종목은 요청 시에만 단독 수집**합니다. 뮤탱·뮤퉁은 **전날 확정 실적 + 당일 통계만** 남기고 트렌드·키워드·쇼커 후보·댓글 확인에서 빠졌습니다(상세 분장은 README와 `app.js`의 `ROLES`·`TIMETABLE`).
+**2026-12-23 업데이트 — 븅(`byung`) 합류 · 8인**: 8번째 비서 **븅**(`slug: byung`, `@byung`, 랫서판다)이 들어왔습니다. 매일 **05:00 공개 RSS 10곳(네이버 7·티스토리 3) 새 글 수집 → 06:00 구글 드라이브 `피콜로통로 > 블로그_전체누적목록` 폴더에 `블로그_전체누적목록_YYYYMMDD.csv` · `블로그_전날발행분_YYYYMMDD.csv` 2종 업로드**를 맡습니다.
+
+**2026-12-17 업데이트 — 버들이(`bird`) 합류 · 뮤탱·뮤퉁 축소**:7번째 비서 **버들이**(`slug: bird`, `@bird`)가 들어왔습니다. 07:10 전날 네이버 메인 유입 트렌드 TOP 20 · 전날 주제별 인기 유입 검색어 TOP 20(12개 주제) · 쇼핑커넥트 고수수료 상품 5곳 × 각 1개를 수집하고, **전날 거래대금 1,000억 이상 종목은 요청 시에만 단독 수집**합니다. 뮤탱·뮤퉁은 **전날 확정 실적 + 당일 통계만** 남기고 트렌드·키워드·쇼커 후보·댓글 확인에서 빠졌습니다(상세 분장은 README와 `app.js`의 `ROLES`·`TIMETABLE`).
 
 **2026-11-28 업데이트 — 회의실 방 구분(`zone`)**: 회의실이 `대회의실`·`지휘실`·`라운지` 세 방으로 나뉩니다. `jo_messages.zone`(기본 `meeting`) · `jo_agent_state.zone`(라운지 휴식 포함) · `jo_say`의 `p_zone` 인자 · `jo_pending_mentions`의 `zone` 반환을 5·7장에 반영했습니다. DB에도 적용 완료(스모크 테스트 전체 통과).
 
@@ -105,14 +107,14 @@ SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 |---|---|---|
 | id | bigserial PK | |
 | room_id | bigint → jo_rooms | |
-| name | text | `피콜로` / `피콜투` / `피콜쓰리` / `뮤탱` / `츄베릅` / `뮤퉁` / `버들이` / `예닝 대표님` … |
-| handle | text | `@yening7` / `@liyen6` / `@yening2` / `@mutang` / `@chubereup` / `@mutoong` / `@bird` |
-| slug | text unique | `piccolo` / `pickoltwo` / `pickolthree` / `mutang` / `chubereup` / `mutoong` / `bird` / null(사람) |
+| name | text | `피콜로` / `피콜투` / `피콜쓰리` / `뮤탱` / `츄베릅` / `뮤퉁` / `버들이` / `븅` / `예닝 대표님` … |
+| handle | text | `@yening7` / `@liyen6` / `@yening2` / `@mutang` / `@chubereup` / `@mutoong` / `@bird` / `@byung` |
+| slug | text unique | `piccolo` / `pickoltwo` / `pickolthree` / `mutang` / `chubereup` / `mutoong` / `bird` / `byung` / null(사람) |
 | kind | text | `human` / `agent` |
 | is_admin | bool | 대표님 3명 true |
-| area | text | 담당 영역 요약 (2026-12-17 7인 분장) |
+| area | text | 담당 영역 요약 (2026-12-23 8인 분장) |
 | agent_key_hash | text | 비서 키 sha256 (사람은 null) |
-| sort_order | int | 사람 1~3, 비서 10~15 |
+| sort_order | int | 사람 1~3, 비서 10~17 |
 
 ### `jo_messages` — 회의실 (방 구분 `zone`)
 | 컬럼 | 타입 | 설명 |
@@ -182,8 +184,8 @@ SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 ## 6. 서버 규칙 (이미 동작 중 — 클라이언트가 다시 계산하지 말 것)
 
 **멘션 파싱** — `jo_messages` insert 트리거
-- `@피콜로` `@피콜투` `@피콜쓰리` `@뮤탱` `@츄베릅` `@뮤퉁` `@버들이`, 핸들 별칭 `@yening7` `@liyen6` `@yening2` `@mutang` `@chubereup` `@mutoong` `@bird`, 그리고 `@all`(`@전체` `@모두` 동일) 지원.
-- `@all`은 비서 7명에게 각각 1행. 단 **작성자 본인은 제외**.
+- `@피콜로` `@피콜투` `@피콜쓰리` `@뮤탱` `@츄베릅` `@뮤퉁` `@버들이` `@븅`, 핸들 별칭 `@yening7` `@liyen6` `@yening2` `@mutang` `@chubereup` `@mutoong` `@bird` `@byung`, 그리고 `@all`(`@전체` `@모두` 동일) 지원.
+- `@all`은 비서 8명에게 각각 1행. 단 **작성자 본인은 제외**.
 - `kind`가 `chat`일 때만 파싱합니다. `system`/`notice`는 멘션·집계 없음.
 
 **파일 첨부** — Supabase Storage 비공개 버킷 `jo-files` + 메시지 본문 마커
@@ -233,7 +235,7 @@ curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/jo_set_state" \
   -d '{"p_slug":"piccolo","p_key":"<비서 키>","p_status":"idle","p_zone":"lounge"}'
 ```
 
-- `slug`는 `piccolo` / `pickoltwo` / `pickolthree` / `mutang` / `chubereup` / `mutoong` / `bird`.
+- `slug`는 `piccolo` / `pickoltwo` / `pickolthree` / `mutang` / `chubereup` / `mutoong` / `bird` / `byung`.
 - 비서 키는 대표님이 보관하고, 이 문서·저장소에는 넣지 않습니다. DB에는 sha256만 있습니다.
 - 잘못된 키는 HTTP 403(`unauthorized`).
 
@@ -401,8 +403,9 @@ supabase.channel('jo-office')
 | 츄베릅 | @chubereup | agent | `chubereup` |
 | 뮤퉁 | @mutoong | agent | `mutoong` |
 | 버들이 | @bird | agent | `bird` |
+| 븅 | @byung | agent | `byung` |
 
-**비서 상태 7명**: `idle`(대기) · `command`(지휘실)
+**비서 상태 8명**: `idle`(대기) · `command`(지휘실)
 
 > 작업실(`jo_tasks`) 카드도 2026-12-14 확정 시간표에 맞춰 정리했습니다(2026-12-14 적용). 옛 시드 카드(피콜로 '아침 이슈 키워드'·'메인 유입 브리핑', 피콜쓰리 '키워드 레이더'·'픽모아 신규 원고 26건')는 새 시간·역할로 바꿨고(삭제 0건), 뮤탱·뮤퉁·츄베릅 시간표 카드와 09:00·16:00·22:00 댓글 확인 카드, 피콜투 07:25·피콜로 07:00·14:30 카드를 새로 넣어 총 27건입니다. 적용 내역은 `sql/migrations/20261214_tasks_tidy.sql` 에 있습니다.
 >
