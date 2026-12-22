@@ -76,6 +76,7 @@ const CHARS = {
   chubereup:   { src: 'assets/chubereup_character.png',   size: '238%', x: '46.5%', y: '24%' },
   mutoong:     { src: 'assets/mutoong_character.png',     size: '238%', x: '49.5%', y: '37%' },
   bird:        { src: 'assets/bird_character.png',        size: '238%', x: '50%',   y: '44%' },
+  byung:       { src: 'assets/byung_character.png',       size: '206%', x: '47%',   y: '13%' },
 };
 
 /* 8인 업무 분장 (2026-12-23 븅 합류 · 랫서판다) — 비서현황 카드·상세 시트의 '담당 영역' 표시.

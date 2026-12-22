@@ -68,7 +68,7 @@ index.html            배포되는 화면 (index.template.html + 비밀값 없�
 index.template.html   화면 원본 (수정은 이 파일에서)
 style.css             웜 미니멀 토큰·컴포넌트 스타일
 app.js                화면 로직 (ESM, 빌드 도구 없음 · supabase-js는 jsdelivr ESM)
-assets/               오피스 클레이 일러스트(office-clay.jpg)·홈 히어로(home-hero.jpg)·비서 캐릭터 PNG 7종(bird_character.png 포함 · 븅은 아직 기본 이니셜 칩)
+assets/               오피스 클레이 일러스트(office-clay.jpg)·홈 히어로(home-hero.jpg)·비서 캐릭터 PNG 8종(byung_character.png 포함)
 assets/briefing.json  홈 대시보드 브리핑(오늘 일정·비서별 챙김) — 09:00 스냅샷 동기화가 자동 갱신
 (파일 첨부) 회의실에서 📎로 파일 업로드·다운로드 — Supabase Storage 비공개 버킷 `jo-files`
 sql/schema.sql        Supabase 스키마 (테이블·트리거·RPC·RLS·Realtime)
